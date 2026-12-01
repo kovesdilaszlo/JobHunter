@@ -1,0 +1,337 @@
+﻿@page "/jobs"
+@rendermode InteractiveServer
+@inject JobHunterApiClient Api
+
+<PageTitle>Job Postings | JobHunter</PageTitle>
+
+<h1>Job Postings</h1>
+
+<p class="page-description">
+    Browse and manage your discovered job opportunities.
+</p>
+
+@if (errorMessage is not null)
+{
+    <div class="alert-error">
+        @errorMessage
+    </div>
+}
+
+<section class="panel">
+
+    <div class="panel-header">
+
+        <h2>Filters</h2>
+
+        <button class="button-secondary"
+                @onclick="LoadAsync"
+                disabled="@isBusy">
+            Refresh
+        </button>
+
+    </div>
+
+    <div class="form-grid">
+
+        <div class="form-group">
+            <label>Search</label>
+
+            <input placeholder="Title, company, location..."
+                   @bind="searchText"
+                   @bind:event="oninput" />
+        </div>
+
+        <div class="form-group">
+            <label>Status</label>
+
+            <select @bind="selectedStatus">
+
+                <option value="">All statuses</option>
+
+                @foreach (var status in
+                    Enum.GetValues<ApplicationStatus>())
+                {
+                    <option value="@status">
+                        @status
+                    </option>
+                }
+
+            </select>
+        </div>
+
+    </div>
+
+    <label class="checkbox-label">
+        <input type="checkbox"
+               @bind="showArchived" />
+
+        Show archived jobs
+    </label>
+
+</section>
+
+<section class="panel">
+
+    <div class="panel-header">
+        <h2>
+            Job Results (@FilteredJobs.Count)
+        </h2>
+    </div>
+
+    @if (isBusy)
+    {
+        <div class="alert-info">
+            Processing request...
+        </div>
+    }
+
+    @if (FilteredJobs.Count == 0)
+    {
+        <div class="empty-state">
+            No matching job postings found.
+        </div>
+    }
+    else
+    {
+        <div class="table-container">
+
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>Position</th>
+                        <th>Company</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Discovered</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var job in FilteredJobs)
+                    {
+                        <tr @key="job.Id">
+
+                            <td>
+                                <div class="job-title">
+                                    @job.Title
+                                </div>
+
+                                <div class="text-muted">
+                                    @job.WorkArrangement
+                                </div>
+
+                                @if (job.IsArchived)
+                                {
+                                    <span class="status-badge">
+                                        Archived
+                                    </span>
+                                }
+
+                                @foreach (var source in job.Sources)
+                                {
+                                    @if (IsSafeUrl(source.OriginalUrl))
+                                    {
+                                        <div>
+                                            <a class="job-source"
+                                               href="@source.OriginalUrl"
+                                               target="_blank"
+                                               rel="noopener noreferrer">
+                                                Open @source.SourceType
+                                            </a>
+                                        </div>
+                                    }
+                                }
+
+                            </td>
+
+                            <td>@job.Company</td>
+
+                            <td>@job.Location</td>
+
+                            <td>
+
+                                <select value="@job.Status"
+                                        disabled="@isBusy"
+                                        @onchange="e => ChangeStatusAsync(
+                                            job.Id,
+                                            e.Value?.ToString())">
+
+                                    @foreach (var status in
+                                        Enum.GetValues<ApplicationStatus>())
+                                    {
+                                        <option value="@status">
+                                            @status
+                                        </option>
+                                    }
+
+                                </select>
+
+                            </td>
+
+                            <td>
+                                @job.DiscoveredAt
+                                .ToLocalTime()
+                                .ToString("yyyy-MM-dd")
+                            </td>
+
+                            <td>
+
+                                @if (job.IsArchived)
+                                {
+                                    <button class="button-secondary"
+                                            disabled="@isBusy"
+                                            @onclick="() =>
+                                                RestoreAsync(job.Id)">
+Restore
+</button>
+                                }
+                                else
+                                {
+                                    <button class="button-danger"
+                                            disabled="@isBusy"
+                                            @onclick="() =>
+                                                ArchiveAsync(job.Id)">
+Archive
+</button>
+                                }
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+
+</section>
+
+@code {
+    private List<JobModel> jobs = new();
+
+    private string searchText = string.Empty;
+
+    private string selectedStatus = string.Empty;
+
+    private bool showArchived;
+
+    private bool isBusy;
+
+    private string? errorMessage;
+
+    private List<JobModel> FilteredJobs =>
+        jobs
+            .Where(x => showArchived || !x.IsArchived)
+            .Where(x =>
+                string.IsNullOrWhiteSpace(selectedStatus) ||
+                x.Status.ToString() == selectedStatus)
+            .Where(x =>
+                string.IsNullOrWhiteSpace(searchText) ||
+                ContainsText(x.Title, searchText) ||
+                ContainsText(x.Company, searchText) ||
+                ContainsText(x.Location, searchText))
+            .OrderByDescending(x => x.DiscoveredAt)
+            .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        await RunAsync(async () =>
+        {
+            jobs = await Api.GetJobsAsync();
+        });
+    }
+
+    private async Task ChangeStatusAsync(
+        Guid id,
+        string? value)
+    {
+        if (!Enum.TryParse<ApplicationStatus>(
+                value, out var status) ||
+            !Enum.IsDefined(status))
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await Api.UpdateJobStatusAsync(
+                id, status);
+
+            jobs = await Api.GetJobsAsync();
+        });
+    }
+
+    private async Task ArchiveAsync(Guid id)
+    {
+        await RunAsync(async () =>
+        {
+            await Api.ArchiveJobAsync(id);
+
+            jobs = await Api.GetJobsAsync();
+        });
+    }
+
+    private async Task RestoreAsync(Guid id)
+    {
+        await RunAsync(async () =>
+        {
+            await Api.RestoreJobAsync(id);
+
+            jobs = await Api.GetJobsAsync();
+        });
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        if (isBusy)
+            return;
+
+        isBusy = true;
+        errorMessage = null;
+
+        try
+        {
+            await action();
+        }
+        catch (Exception)
+        {
+            errorMessage =
+                "The operation failed. " +
+                "Check the API connection.";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private static bool ContainsText(
+        string value,
+        string search)
+    {
+        return value.Contains(
+            search,
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsSafeUrl(string url)
+    {
+        return Uri.TryCreate(
+                   url,
+                   UriKind.Absolute,
+                   out var uri)
+               && (uri.Scheme == Uri.UriSchemeHttps ||
+                   uri.Scheme == Uri.UriSchemeHttp);
+    }
+}

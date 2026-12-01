@@ -1,0 +1,541 @@
+﻿@page "/search-profiles"
+@rendermode InteractiveServer
+@inject JobHunterApiClient Api
+
+<PageTitle>Search Profiles | JobHunter</PageTitle>
+
+<h1>Search Profiles</h1>
+
+<p class="page-description">
+    Configure and execute your job searches.
+</p>
+
+@if (errorMessage is not null)
+{
+    <div class="alert-error">
+        @errorMessage
+    </div>
+}
+
+@if (successMessage is not null)
+{
+    <div class="alert-success">
+        @successMessage
+    </div>
+}
+
+@if (isBusy)
+{
+    <div class="alert-info">
+        Processing request. A job search may take
+        longer than a regular operation.
+    </div>
+}
+
+<section class="panel">
+
+    <h2>
+        @(editingId.HasValue
+            ? "Edit Search Profile"
+            : "Create Search Profile")
+    </h2>
+
+    <div class="form-grid">
+
+        <div class="form-group">
+            <label>Profile Name</label>
+
+            <input placeholder="Junior .NET Developer"
+                   disabled="@isBusy"
+                   @bind="profileName" />
+        </div>
+
+        <div class="form-group">
+            <label>Keywords</label>
+
+            <input placeholder="C#, .NET, ASP.NET Core"
+                   disabled="@isBusy"
+                   @bind="keywords" />
+        </div>
+
+        <div class="form-group">
+            <label>Location</label>
+
+            <input placeholder="Budapest"
+                   disabled="@isBusy"
+                   @bind="location" />
+        </div>
+
+    </div>
+
+    <label class="checkbox-label">
+        <input type="checkbox"
+               disabled="@isBusy"
+               @bind="includeRemote" />
+
+        Include remote opportunities
+    </label>
+
+    <p class="text-muted">
+        Remote preference is stored in the profile.
+        Jooble does not currently enforce this filter.
+    </p>
+
+    <div class="action-group">
+
+        <button class="button-primary"
+                disabled="@isBusy"
+                @onclick="SaveProfileAsync">
+
+            @(editingId.HasValue
+                ? "Save Changes"
+                : "Create Profile")
+
+        </button>
+
+        @if (editingId.HasValue)
+        {
+            <button class="button-secondary"
+                    disabled="@isBusy"
+                    @onclick="ResetForm">
+                Cancel
+            </button>
+        }
+
+    </div>
+
+</section>
+
+<section class="panel">
+
+    <div class="panel-header">
+
+        <h2>Search Settings</h2>
+
+        @if (quota is not null)
+        {
+            <span class="status-badge">
+                @quota.RemainingCount requests remaining
+            </span>
+        }
+
+    </div>
+
+    <div class="form-grid">
+
+        <div class="form-group">
+            <label>Maximum Results per Search</label>
+
+            <select @bind="maxResults"
+                    disabled="@isBusy">
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+            </select>
+        </div>
+
+    </div>
+
+</section>
+
+<section class="panel">
+
+    <div class="panel-header">
+
+        <h2>
+            Existing Profiles (@profiles.Count)
+        </h2>
+
+        <button class="button-secondary"
+                disabled="@isBusy"
+                @onclick="LoadAsync">
+            Refresh
+        </button>
+
+    </div>
+
+    @if (profiles.Count == 0)
+    {
+        <div class="empty-state">
+            No search profiles available.
+        </div>
+    }
+    else
+    {
+        <div class="table-container">
+
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Keywords</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var profile in profiles)
+                    {
+                        <tr @key="profile.Id">
+
+                            <td>
+                                <div class="job-title">
+                                    @profile.Name
+                                </div>
+                            </td>
+
+                            <td>@profile.Keywords</td>
+
+                            <td>
+                                @(profile.Location ?? "Hungary")
+                            </td>
+
+                            <td>
+
+                                <span class="status-badge">
+                                    @(profile.IsEnabled
+                                        ? "Enabled"
+                                        : "Disabled")
+                                </span>
+
+                            </td>
+
+                            <td>
+
+                                <div class="action-group">
+
+                                    <button class="button-primary"
+                                            disabled="@(
+                                            isBusy ||
+                                            !profile.IsEnabled ||
+                                            quota is null ||
+                                            quota.RemainingCount == 0)"
+                                            @onclick="() =>
+                                                SearchAsync(profile.Id)">
+Search Now
+</button>
+
+                                    <button class="button-secondary"
+                                            disabled="@isBusy"
+                                            @onclick="() =>
+                                                EditProfile(profile)">
+Edit
+</button>
+
+                                    <button class="button-secondary"
+                                            disabled="@isBusy"
+                                            @onclick="() =>
+                                                ToggleProfileAsync(profile)">
+
+                                                                                @(profile.IsEnabled
+                                                                                    ? "Disable"
+                                                                                    : "Enable")
+
+                                    </button>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+
+</section>
+
+@if (lastExecution is not null)
+{
+    <section class="panel">
+
+        <div class="panel-header">
+
+            <h2>Last Search Result</h2>
+
+            <span class="status-badge">
+                @lastExecution.Status
+            </span>
+
+        </div>
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <div class="stat-label">
+                    Retrieved
+                </div>
+                <div class="stat-value">
+                    @lastExecution.RetrievedCount
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">
+                    New Jobs
+                </div>
+                <div class="stat-value">
+                    @lastExecution.InsertedCount
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">
+                    Duplicates
+                </div>
+                <div class="stat-value">
+                    @lastExecution.DuplicateCount
+                </div>
+            </div>
+
+        </div>
+
+        @if (lastExecution.ErrorMessage is not null)
+        {
+            <div class="alert-error">
+                @lastExecution.ErrorMessage
+            </div>
+        }
+
+        <a href="jobs"
+           class="button-primary">
+            View Job Postings
+        </a>
+
+    </section>
+}
+
+@code {
+    private List<SearchProfileModel> profiles = new();
+
+    private ApiQuotaModel? quota;
+
+    private SearchExecutionModel? lastExecution;
+
+    private Guid? editingId;
+
+    private string profileName = string.Empty;
+
+    private string keywords = string.Empty;
+
+    private string location = "Budapest";
+
+    private bool includeRemote = true;
+
+    private int maxResults = 20;
+
+    private bool isBusy;
+
+    private string? errorMessage;
+
+    private string? successMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        await RunAsync(RefreshDataAsync);
+    }
+
+    private async Task RefreshDataAsync()
+    {
+        profiles =
+            await Api.GetSearchProfilesAsync();
+
+        quota = await Api.GetQuotaAsync();
+    }
+
+    private async Task SaveProfileAsync()
+    {
+        if (string.IsNullOrWhiteSpace(profileName) ||
+            string.IsNullOrWhiteSpace(keywords))
+        {
+            successMessage = null;
+
+            errorMessage =
+                "Profile name and keywords are required.";
+
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var normalizedLocation =
+                string.IsNullOrWhiteSpace(location)
+                    ? null
+                    : location.Trim();
+
+            if (editingId.HasValue)
+            {
+                var request =
+                    new UpdateSearchProfileModel(
+                        profileName.Trim(),
+                        keywords.Trim(),
+                        normalizedLocation,
+                        includeRemote);
+
+                await Api.UpdateProfileAsync(
+                    editingId.Value,
+                    request);
+
+                successMessage =
+                    "Search profile updated.";
+            }
+            else
+            {
+                var request =
+                    new CreateSearchProfileModel(
+                        profileName.Trim(),
+                        keywords.Trim(),
+                        normalizedLocation,
+                        includeRemote);
+
+                await Api.CreateProfileAsync(request);
+
+                successMessage =
+                    "Search profile created.";
+            }
+
+            ResetForm();
+
+            await RefreshDataAsync();
+        });
+    }
+
+    private void EditProfile(
+        SearchProfileModel profile)
+    {
+        editingId = profile.Id;
+
+        profileName = profile.Name;
+
+        keywords = profile.Keywords;
+
+        location = profile.Location ?? string.Empty;
+
+        includeRemote = profile.IncludeRemote;
+
+        errorMessage = null;
+        successMessage = null;
+    }
+
+    private void ResetForm()
+    {
+        editingId = null;
+
+        profileName = string.Empty;
+
+        keywords = string.Empty;
+
+        location = "Budapest";
+
+        includeRemote = true;
+    }
+
+    private async Task ToggleProfileAsync(
+        SearchProfileModel profile)
+    {
+        await RunAsync(async () =>
+        {
+            await Api.SetProfileEnabledAsync(
+                profile.Id,
+                !profile.IsEnabled);
+
+            await RefreshDataAsync();
+
+            successMessage =
+                "Search profile status updated.";
+        });
+    }
+
+    private async Task SearchAsync(Guid profileId)
+    {
+        lastExecution = null;
+
+        await RunAsync(async () =>
+        {
+            try
+            {
+                var request = new StartSearchModel(
+                    profileId,
+                    JobSourceType.Jooble,
+                    SearchTriggerType.Manual,
+                    maxResults);
+
+                lastExecution =
+                    await Api.StartSearchAsync(request);
+
+                if (lastExecution.Status ==
+                    SearchExecutionStatus.Completed)
+                {
+                    successMessage =
+                        "Search completed successfully.";
+                }
+                else
+                {
+                    errorMessage =
+                        $"Search finished with status: " +
+                        $"{lastExecution.Status}.";
+                }
+            }
+            finally
+            {
+                try
+                {
+                    quota = await Api.GetQuotaAsync();
+                }
+                catch (Exception)
+                {
+                    quota = null;
+                }
+            }
+        });
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        if (isBusy)
+            return;
+
+        isBusy = true;
+
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            await action();
+        }
+        catch (HttpRequestException exception)
+            when (exception.StatusCode ==
+                System.Net.HttpStatusCode.TooManyRequests)
+        {
+            errorMessage =
+                "The daily Jooble API quota is exhausted.";
+        }
+        catch (Exception)
+        {
+            errorMessage =
+                "The operation failed. Check the API, " +
+                "database and Jooble configuration. " +
+                "Search failures may appear in Search History.";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+}

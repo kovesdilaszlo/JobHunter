@@ -1,7 +1,246 @@
 ﻿@page "/"
+@rendermode InteractiveServer
+@inject JobHunterApiClient Api
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Dashboard | JobHunter</PageTitle>
 
-<h1>Hello, world!</h1>
+<h1>Dashboard</h1>
 
-Welcome to your new app.
+<p class="page-description">
+    Overview of your job search activity.
+</p>
+
+@if (errorMessage is not null)
+{
+    <div class="alert-error">
+        @errorMessage
+    </div>
+}
+
+@if (isLoading)
+{
+    <div class="panel">
+        Loading dashboard...
+    </div>
+}
+else
+{
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <div class="stat-label">Total Jobs</div>
+            <div class="stat-value">
+                @ActiveJobs.Count
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">New Jobs</div>
+            <div class="stat-value">
+                @ActiveJobs.Count(
+                    x => x.Status == ApplicationStatus.New)
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Applied</div>
+            <div class="stat-value">
+                @ActiveJobs.Count(
+                    x => x.Status == ApplicationStatus.Applied)
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Interviews</div>
+            <div class="stat-value">
+                @ActiveJobs.Count(
+                    x => x.Status == ApplicationStatus.Interview)
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Active Search Profiles</div>
+            <div class="stat-value">
+                @profiles.Count(x => x.IsEnabled)
+            </div>
+        </div>
+
+    </div>
+
+    @if (quota is not null)
+    {
+        <section class="panel">
+
+            <div class="panel-header">
+                <h2>Jooble API Quota</h2>
+
+                <button class="button-secondary"
+                        @onclick="LoadAsync">
+                    Refresh
+                </button>
+            </div>
+
+            <div class="stats-grid">
+
+                <div>
+                    <div class="stat-label">Daily Limit</div>
+                    <div class="stat-value">
+                        @quota.DailyLimit
+                    </div>
+                </div>
+
+                <div>
+                    <div class="stat-label">Used Requests</div>
+                    <div class="stat-value">
+                        @quota.RequestCount
+                    </div>
+                </div>
+
+                <div>
+                    <div class="stat-label">Remaining Requests</div>
+                    <div class="stat-value">
+                        @quota.RemainingCount
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="quota-track">
+                <div class="quota-fill"
+                     style="@QuotaStyle">
+                </div>
+            </div>
+
+            <div class="text-muted">
+                @quota.UsagePercentage.ToString("F1")%
+                of the daily quota used.
+            </div>
+
+        </section>
+    }
+
+    <section class="panel">
+
+        <div class="panel-header">
+            <h2>Recent Job Postings</h2>
+
+            <a href="jobs"
+               class="button-secondary">
+                View All Jobs
+            </a>
+        </div>
+
+        @if (ActiveJobs.Count == 0)
+        {
+            <div class="empty-state">
+                <p>No job postings found.</p>
+
+                <a href="search-profiles"
+                   class="button-primary">
+                    Create Search Profile
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="table-container">
+                <table class="data-table">
+
+                    <thead>
+                        <tr>
+                            <th>Position</th>
+                            <th>Company</th>
+                            <th>Location</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var job in ActiveJobs
+                            .OrderByDescending(
+                                x => x.DiscoveredAt)
+                            .Take(10))
+                        {
+                            <tr>
+                                <td>
+                                    <div class="job-title">
+                                        @job.Title
+                                    </div>
+                                </td>
+                                <td>@job.Company</td>
+                                <td>@job.Location</td>
+                                <td>
+                                    <span class="@GetStatusClass(job.Status)">
+                                        @job.Status
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+        }
+
+    </section>
+}
+
+@code {
+    private List<JobModel> jobs = new();
+
+    private List<SearchProfileModel> profiles = new();
+
+    private ApiQuotaModel? quota;
+
+    private bool isLoading = true;
+
+    private string? errorMessage;
+
+    private List<JobModel> ActiveJobs =>
+        jobs.Where(x => !x.IsArchived).ToList();
+
+    private string QuotaStyle =>
+        $"width: {Math.Clamp(
+            quota?.UsagePercentage ?? 0,
+            0, 100).ToString(
+                System.Globalization.CultureInfo.InvariantCulture)}%;";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            jobs = await Api.GetJobsAsync();
+
+            profiles =
+                await Api.GetSearchProfilesAsync();
+
+            quota = await Api.GetQuotaAsync();
+        }
+        catch (Exception)
+        {
+            errorMessage =
+                "Could not load dashboard data. " +
+                "Check whether the JobHunter API " +
+                "and the database are running.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private static string GetStatusClass(
+        ApplicationStatus status)
+    {
+        return $"status-badge status-" +
+            status.ToString().ToLowerInvariant();
+    }
+}

@@ -1,4 +1,5 @@
 
+using JobHunter.API.Middleware;
 using JobHunter.API.Services;
 using JobHunter.Application.Interfaces;
 using JobHunter.Application.Services;
@@ -8,16 +9,19 @@ using JobHunter.Infrastructure.Concurrency;
 var builder = WebApplication.CreateBuilder(args);
 
 // Controllers
-
 builder.Services.AddControllers();
 
-// Infrastructure
+// Error handling
+builder.Services.AddProblemDetails();
 
+builder.Services.AddExceptionHandler<
+    GlobalExceptionHandler>();
+
+// Infrastructure
 builder.Services.AddInfrastructure(
     builder.Configuration);
 
 // Application services
-
 builder.Services.AddScoped<
     IJobService,
     JobService>();
@@ -31,13 +35,11 @@ builder.Services.AddScoped<
     JobSearchProfileService>();
 
 // Import concurrency
-
 builder.Services.AddSingleton<
     IJobImportLock,
     JobImportLock>();
 
 // Import services
-
 builder.Services.AddScoped<JobImportService>();
 
 builder.Services.AddScoped<IJobImportService>(
@@ -48,8 +50,7 @@ builder.Services.AddScoped<IJobImportService>(
             serviceProvider
                 .GetRequiredService<IJobImportLock>()));
 
-// Search execution services
-
+// Search execution
 builder.Services.AddScoped<
     ISearchImportRunner,
     ScopedSearchImportRunner>();
@@ -60,16 +61,57 @@ builder.Services.AddScoped<
 
 var app = builder.Build();
 
+// Middleware
+app.UseExceptionHandler();
 app.UseHttpsRedirection();
 
+// REST API endpoints
 app.MapControllers();
 
+// Health status
 app.MapGet("/", () =>
     Results.Ok(new
     {
         Application = "JobHunter API",
         Status = "Running"
     }));
+
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/debug/controllers", () =>
+    {
+        var manager = app.Services.GetRequiredService<
+            Microsoft.AspNetCore.Mvc.ApplicationParts
+                .ApplicationPartManager>();
+
+        var feature =
+            new Microsoft.AspNetCore.Mvc.Controllers
+                .ControllerFeature();
+
+        manager.PopulateFeature(feature);
+
+        return Results.Ok(
+            feature.Controllers
+                .Select(x => x.FullName)
+                .ToList());
+    });
+
+    app.MapGet("/debug/routes", () =>
+    {
+        return Results.Ok(
+            ((IEndpointRouteBuilder)app)
+                .DataSources
+                .SelectMany(x => x.Endpoints)
+                .OfType<RouteEndpoint>()
+                .Select(x => new
+                {
+                    Route = x.RoutePattern.RawText,
+                    Name = x.DisplayName
+                })
+                .ToList());
+    });
+}
 
 app.Run();
 

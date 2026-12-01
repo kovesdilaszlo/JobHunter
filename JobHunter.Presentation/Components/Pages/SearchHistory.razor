@@ -1,0 +1,192 @@
+﻿@page "/search-history"
+@rendermode InteractiveServer
+@inject JobHunterApiClient Api
+
+<PageTitle>Search History | JobHunter</PageTitle>
+
+<h1>Search History</h1>
+
+<p class="page-description">
+    Monitor search executions and import results.
+</p>
+
+@if (errorMessage is not null)
+{
+    <div class="alert-error">
+        @errorMessage
+    </div>
+}
+
+<section class="panel">
+
+    <div class="panel-header">
+
+        <h2>Recent Executions</h2>
+
+        <button class="button-secondary"
+                disabled="@isLoading"
+                @onclick="LoadAsync">
+            Refresh
+        </button>
+
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="empty-state">
+            Loading search history...
+        </div>
+    }
+    else if (executions.Count == 0)
+    {
+        <div class="empty-state">
+            No search executions recorded.
+        </div>
+    }
+    else
+    {
+        <div class="table-container">
+
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>Started</th>
+                        <th>Profile</th>
+                        <th>Provider</th>
+                        <th>Trigger</th>
+                        <th>Status</th>
+                        <th>Retrieved</th>
+                        <th>Inserted</th>
+                        <th>Duplicates</th>
+                        <th>Duration</th>
+                        <th>Error</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var execution in executions)
+                    {
+                        <tr @key="execution.Id">
+
+                            <td>
+                                @execution.StartedAt
+                                .ToLocalTime()
+                                .ToString("yyyy-MM-dd HH:mm")
+                            </td>
+
+                            <td>
+                                @GetProfileName(
+                                    execution.JobSearchProfileId)
+                            </td>
+
+                            <td>@execution.ProviderName</td>
+
+                            <td>@execution.TriggerType</td>
+
+                            <td>
+                                <span class="@GetStatusClass(
+                                      execution.Status)">
+
+                                    @execution.Status
+
+                                </span>
+                            </td>
+
+                            <td>@execution.RetrievedCount</td>
+
+                            <td>@execution.InsertedCount</td>
+
+                            <td>@execution.DuplicateCount</td>
+
+                            <td>
+                                @GetDuration(execution)
+                            </td>
+
+                            <td>
+                                @(execution.ErrorMessage ?? "-")
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+
+</section>
+
+@code {
+    private List<SearchExecutionModel> executions = new();
+
+    private Dictionary<Guid, string> profileNames = new();
+
+    private bool isLoading = true;
+
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var profiles =
+                await Api.GetSearchProfilesAsync();
+
+            profileNames = profiles.ToDictionary(
+                x => x.Id,
+                x => x.Name);
+
+            executions =
+                await Api.GetSearchHistoryAsync(100);
+        }
+        catch (Exception)
+        {
+            errorMessage =
+                "Could not load search history.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private string GetProfileName(Guid id)
+    {
+        return profileNames.TryGetValue(
+            id, out var name)
+            ? name
+            : "Unknown profile";
+    }
+
+    private static string GetStatusClass(
+        SearchExecutionStatus status)
+    {
+        return $"status-badge status-" +
+            status.ToString().ToLowerInvariant();
+    }
+
+    private static string GetDuration(
+        SearchExecutionModel execution)
+    {
+        if (execution.CompletedAt is null)
+            return "-";
+
+        var duration =
+            execution.CompletedAt.Value -
+            execution.StartedAt;
+
+        return $"{duration.TotalSeconds:F1} s";
+    }
+}

@@ -165,8 +165,8 @@ public sealed class SearchExecutionService
     }
 
     private static void ApplyImportResult(
-        SearchExecution execution,
-        JobImportResult result)
+    SearchExecution execution,
+    JobImportResult result)
     {
         if (result.IsSuccessful)
         {
@@ -178,8 +178,21 @@ public sealed class SearchExecutionService
             return;
         }
 
+        var errorDetails = string.Join(
+            "; ",
+            result.Errors
+                .GroupBy(error => error.Message)
+                .Select(group =>
+                    $"{group.Count()}x {group.Key}"));
+
         var errorMessage =
-            $"{result.FailedCount} job posting(s) could not be imported.";
+            $"{result.FailedCount} job posting(s) " +
+            $"could not be imported. {errorDetails}";
+
+        if (errorMessage.Length > 2000)
+        {
+            errorMessage = errorMessage[..2000];
+        }
 
         if (result.IsPartiallySuccessful)
         {

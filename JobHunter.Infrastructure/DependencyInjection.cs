@@ -3,6 +3,7 @@ using JobHunter.Application.Interfaces;
 using JobHunter.Infrastructure.Persistence;
 using JobHunter.Infrastructure.Providers.Jooble;
 using JobHunter.Infrastructure.Repositories;
+using JobHunter.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,12 +17,12 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        // Database
+
         var connectionString =
             configuration.GetConnectionString("JobHunterDb")
             ?? throw new InvalidOperationException(
                 "Connection string 'JobHunterDb' is missing.");
-
-        // Database
 
         services.AddDbContext<JobHunterDbContext>(
             options =>
@@ -41,11 +42,28 @@ public static class DependencyInjection
             ISearchExecutionRepository,
             SearchExecutionRepository>();
 
+        // Time provider
+
+        services.AddSingleton<TimeProvider>(
+            TimeProvider.System);
+
         // Jooble configuration
 
         services.Configure<JoobleOptions>(
             configuration.GetSection(
                 JoobleOptions.SectionName));
+
+        // API quota management
+
+        services.Configure<JoobleQuotaOptions>(
+            configuration.GetSection(
+                JoobleQuotaOptions.SectionName));
+
+        services.AddSingleton<
+            IApiQuotaService,
+            ApiQuotaService>();
+
+        services.AddTransient<JoobleQuotaHandler>();
 
         // Jooble HTTP client
 
@@ -64,6 +82,7 @@ public static class DependencyInjection
                     TimeSpan.FromSeconds(
                         options.TimeoutSeconds);
             })
+            .AddHttpMessageHandler<JoobleQuotaHandler>()
             .ConfigurePrimaryHttpMessageHandler(
                 () => new HttpClientHandler
                 {

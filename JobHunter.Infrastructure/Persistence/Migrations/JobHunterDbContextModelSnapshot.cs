@@ -22,6 +22,34 @@ namespace JobHunter.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("JobHunter.Domain.Entities.ApiQuotaUsage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("LastRequestAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("RequestCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SourceType")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("UsageDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsageDate");
+
+                    b.HasIndex("SourceType", "UsageDate")
+                        .IsUnique();
+
+                    b.ToTable("ApiQuotaUsages", (string)null);
+                });
+
             modelBuilder.Entity("JobHunter.Domain.Entities.JobApplication", b =>
                 {
                     b.Property<Guid>("Id")
@@ -134,13 +162,24 @@ namespace JobHunter.Infrastructure.Persistence.Migrations
                     b.Property<int>("SourceType")
                         .HasColumnType("int");
 
+                    b.Property<string>("UrlFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("JobPostingId");
 
+                    b.HasIndex("UrlFingerprint");
+
                     b.HasIndex("SourceType", "ExternalId")
                         .IsUnique()
                         .HasFilter("[ExternalId] IS NOT NULL");
+
+                    b.HasIndex("SourceType", "UrlFingerprint")
+                        .IsUnique();
 
                     b.ToTable("JobPostingSources", (string)null);
                 });
