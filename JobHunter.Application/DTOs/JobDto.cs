@@ -13,4 +13,9 @@ public sealed record JobDto(
     ApplicationStatus Status,
     DateTimeOffset DiscoveredAt,
     bool IsArchived,
-    IReadOnlyList<JobSourceDto> Sources);
+    IReadOnlyList<JobSourceDto> Sources,
+    bool IsViewed = false,
+    DateTimeOffset? FirstViewedAt = null,
+    DateTimeOffset? LastViewedAt = null,
+    bool IsSaved = false,
+    bool IsIgnored = false);

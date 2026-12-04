@@ -1,0 +1,73 @@
+
+.job-tracking-table {
+    min-width: 1050px;
+}
+
+    .job-tracking-table td {
+        vertical-align: middle;
+    }
+
+.unread-job-row {
+    background: #eff6ff;
+}
+
+    .unread-job-row .job-title {
+        font-weight: 700;
+    }
+
+.unread-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: #2563eb;
+    vertical-align: middle;
+}
+
+.ignored-job-row {
+    background: #f8fafc;
+}
+
+.archived-job-row {
+    background: #f1f5f9;
+}
+
+.job-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 7px 0;
+}
+
+.flag-unread {
+    color: #1d4ed8;
+    background: #dbeafe;
+}
+
+.flag-viewed {
+    color: #475569;
+    background: #e2e8f0;
+}
+
+.flag-ignored {
+    color: #92400e;
+    background: #fef3c7;
+}
+
+.viewing-date {
+    margin-top: 6px;
+    font-size: 11px;
+}
+
+.job-action-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(100px, 1fr));
+    gap: 6px;
+}
+
+    .job-action-grid button {
+        white-space: nowrap;
+        font-size: 12px;
+        padding: 8px 10px;
+    }

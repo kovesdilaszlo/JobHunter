@@ -8,23 +8,29 @@ using JobHunter.Infrastructure.Concurrency;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Controllers
+// API configuration
+
 builder.Services.AddControllers();
 
-// Error handling
 builder.Services.AddProblemDetails();
 
-builder.Services.AddExceptionHandler<
-    GlobalExceptionHandler>();
+builder.Services
+    .AddExceptionHandler<GlobalExceptionHandler>();
 
 // Infrastructure
+
 builder.Services.AddInfrastructure(
     builder.Configuration);
 
 // Application services
+
 builder.Services.AddScoped<
     IJobService,
     JobService>();
+
+builder.Services.AddScoped<
+    IJobInteractionService,
+    JobInteractionService>();
 
 builder.Services.AddScoped<
     IDuplicateDetectionService,
@@ -35,11 +41,11 @@ builder.Services.AddScoped<
     JobSearchProfileService>();
 
 // Import concurrency
+
 builder.Services.AddSingleton<
     IJobImportLock,
     JobImportLock>();
 
-// Import services
 builder.Services.AddScoped<JobImportService>();
 
 builder.Services.AddScoped<IJobImportService>(
@@ -47,10 +53,12 @@ builder.Services.AddScoped<IJobImportService>(
         new SynchronizedJobImportService(
             serviceProvider
                 .GetRequiredService<JobImportService>(),
+
             serviceProvider
                 .GetRequiredService<IJobImportLock>()));
 
 // Search execution
+
 builder.Services.AddScoped<
     ISearchImportRunner,
     ScopedSearchImportRunner>();
@@ -62,13 +70,17 @@ builder.Services.AddScoped<
 var app = builder.Build();
 
 // Middleware
+
 app.UseExceptionHandler();
+
 app.UseHttpsRedirection();
 
-// REST API endpoints
+// REST API
+
 app.MapControllers();
 
-// Health status
+// Health endpoint
+
 app.MapGet("/", () =>
     Results.Ok(new
     {
@@ -76,6 +88,7 @@ app.MapGet("/", () =>
         Status = "Running"
     }));
 
+// Development diagnostics
 
 if (app.Environment.IsDevelopment())
 {
@@ -85,9 +98,8 @@ if (app.Environment.IsDevelopment())
             Microsoft.AspNetCore.Mvc.ApplicationParts
                 .ApplicationPartManager>();
 
-        var feature =
-            new Microsoft.AspNetCore.Mvc.Controllers
-                .ControllerFeature();
+        var feature = new Microsoft.AspNetCore.Mvc
+            .Controllers.ControllerFeature();
 
         manager.PopulateFeature(feature);
 
@@ -98,8 +110,7 @@ if (app.Environment.IsDevelopment())
     });
 
     app.MapGet("/debug/routes", () =>
-    {
-        return Results.Ok(
+        Results.Ok(
             ((IEndpointRouteBuilder)app)
                 .DataSources
                 .SelectMany(x => x.Endpoints)
@@ -109,10 +120,11 @@ if (app.Environment.IsDevelopment())
                     Route = x.RoutePattern.RawText,
                     Name = x.DisplayName
                 })
-                .ToList());
-    });
+                .ToList()));
 }
 
 app.Run();
 
-public partial class Program { }
+public partial class Program
+{
+}

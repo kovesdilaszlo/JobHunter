@@ -7,15 +7,61 @@
 <h1>Job Postings</h1>
 
 <p class="page-description">
-    Browse and manage your discovered job opportunities.
+    Browse, organize and track your job opportunities.
 </p>
 
 @if (errorMessage is not null)
 {
-    <div class="alert-error">
+    <div class="alert-error" role="alert">
         @errorMessage
     </div>
 }
+
+@if (isBusy)
+{
+    <div class="alert-info">
+        Processing request...
+    </div>
+}
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <div class="stat-label">Active Jobs</div>
+        <div class="stat-value">
+            @ActiveJobs.Count
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Unread</div>
+        <div class="stat-value">
+            @ActiveJobs.Count(x => !x.IsViewed)
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Viewed</div>
+        <div class="stat-value">
+            @ActiveJobs.Count(x => x.IsViewed)
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Saved</div>
+        <div class="stat-value">
+            @ActiveJobs.Count(x => x.IsSaved)
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Ignored</div>
+        <div class="stat-value">
+            @jobs.Count(x => x.IsIgnored)
+        </div>
+    </div>
+
+</div>
 
 <section class="panel">
 
@@ -23,11 +69,21 @@
 
         <h2>Filters</h2>
 
-        <button class="button-secondary"
-                @onclick="LoadAsync"
-                disabled="@isBusy">
-            Refresh
-        </button>
+        <div class="action-group">
+
+            <button class="button-secondary"
+                    @onclick="ResetFilters"
+                    disabled="@isBusy">
+                Reset
+            </button>
+
+            <button class="button-secondary"
+                    @onclick="LoadAsync"
+                    disabled="@isBusy">
+                Refresh
+            </button>
+
+        </div>
 
     </div>
 
@@ -45,7 +101,7 @@
 
         <div class="form-group">
 
-            <label>Status</label>
+            <label>Application Status</label>
 
             <select @bind="selectedStatus">
 
@@ -53,8 +109,7 @@
                     All statuses
                 </option>
 
-                @foreach (var status in
-                    Enum.GetValues<ApplicationStatus>())
+                @foreach (var status in StatusOptions)
                 {
                     <option value="@status">
                         @status
@@ -65,16 +120,60 @@
 
         </div>
 
+        <div class="form-group">
+
+            <label>Viewing Status</label>
+
+            <select @bind="viewFilter">
+
+                <option value="all">
+                    All jobs
+                </option>
+
+                <option value="unread">
+                    Unread
+                </option>
+
+                <option value="viewed">
+                    Viewed
+                </option>
+
+            </select>
+
+        </div>
+
     </div>
 
-    <label class="checkbox-label">
+    <div class="action-group">
 
-        <input type="checkbox"
-               @bind="showArchived" />
+        <label class="checkbox-label">
 
-        Show archived jobs
+            <input type="checkbox"
+                   @bind="savedOnly" />
 
-    </label>
+            Saved only
+
+        </label>
+
+        <label class="checkbox-label">
+
+            <input type="checkbox"
+                   @bind="showIgnored" />
+
+            Include ignored
+
+        </label>
+
+        <label class="checkbox-label">
+
+            <input type="checkbox"
+                   @bind="showArchived" />
+
+            Include archived
+
+        </label>
+
+    </div>
 
 </section>
 
@@ -88,13 +187,6 @@
 
     </div>
 
-    @if (isBusy)
-    {
-        <div class="alert-info">
-            Processing request...
-        </div>
-    }
-
     @if (FilteredJobs.Count == 0)
     {
         <div class="empty-state">
@@ -105,41 +197,72 @@
     {
         <div class="table-container">
 
-            <table class="data-table">
+            <table class="data-table job-tracking-table">
 
                 <thead>
+
                     <tr>
                         <th>Position</th>
                         <th>Company</th>
                         <th>Location</th>
-                        <th>Status</th>
+                        <th>Viewing Status</th>
+                        <th>Application Status</th>
                         <th>Discovered</th>
                         <th>Actions</th>
                     </tr>
+
                 </thead>
 
                 <tbody>
 
                     @foreach (var job in FilteredJobs)
                     {
-                        <tr @key="job.Id">
+                        <tr @key="job.Id"
+                            class="@GetRowClass(job)">
 
                             <td>
 
                                 <div class="job-title">
+
+                                    @if (!job.IsViewed)
+                                    {
+                                        <span class="unread-dot"
+                                              title="Unread">
+                                        </span>
+                                    }
+
                                     @job.Title
+
                                 </div>
 
                                 <div class="text-muted">
                                     @job.WorkArrangement
                                 </div>
 
-                                @if (job.IsArchived)
-                                {
-                                    <span class="status-badge">
-                                        Archived
-                                    </span>
-                                }
+                                <div class="job-flags">
+
+                                    @if (job.IsSaved)
+                                    {
+                                        <span class="status-badge status-saved">
+                                            Saved
+                                        </span>
+                                    }
+
+                                    @if (job.IsIgnored)
+                                    {
+                                        <span class="status-badge flag-ignored">
+                                            Ignored
+                                        </span>
+                                    }
+
+                                    @if (job.IsArchived)
+                                    {
+                                        <span class="status-badge">
+                                            Archived
+                                        </span>
+                                    }
+
+                                </div>
 
                                 @foreach (var source in job.Sources)
                                 {
@@ -147,14 +270,25 @@
                                     {
                                         <div>
 
-                                            <a class="job-source"
-                                               href="@source.OriginalUrl"
-                                               target="_blank"
-                                               rel="noopener noreferrer">
+                                            @if (isBusy)
+                                            {
+                                                <span class="text-muted">
+                                                    Open @source.SourceType
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <a class="job-source"
+                                                   href="@source.OriginalUrl"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   @onclick="() =>
+                                                       RecordOpenAsync(job.Id)">
 
-                                                Open @source.SourceType
+Open @source.SourceType
 
-                                            </a>
+</a>
+                                            }
 
                                         </div>
                                     }
@@ -163,39 +297,49 @@
                             </td>
 
                             <td>
+                                @job.DisplayCompany
+                            </td>
 
-                                <span class="@(job.Company is null
-                                      ? "text-muted"
-                                      : "")">
+                            <td>
+                                @job.DisplayLocation
+                            </td>
 
-                                    @job.DisplayCompany
+                            <td>
+
+                                <span class="status-badge @(job.IsViewed
+                                      ? "flag-viewed"
+                                      : "flag-unread")">
+
+                                    @(job.IsViewed
+                                        ? "Viewed"
+                                        : "Unread")
 
                                 </span>
+
+                                @if (job.LastViewedAt.HasValue)
+                                {
+                                    <div class="text-muted viewing-date">
+
+                                        Last viewed:
+
+                                        @(job.LastViewedAt.Value
+                                            .ToLocalTime()
+                                            .ToString("yyyy-MM-dd HH:mm"))
+
+                                    </div>
+                                }
 
                             </td>
 
                             <td>
 
-                                <span class="@(job.Location is null
-                                      ? "text-muted"
-                                      : "")">
-
-                                    @job.DisplayLocation
-
-                                </span>
-
-                            </td>
-
-                            <td>
-
-                                <select value="@job.Status"
+                                <select value="@job.DisplayStatus"
                                         disabled="@isBusy"
                                         @onchange="e => ChangeStatusAsync(
                                             job.Id,
                                             e.Value?.ToString())">
 
-                                    @foreach (var status in
-                                        Enum.GetValues<ApplicationStatus>())
+                                    @foreach (var status in StatusOptions)
                                     {
                                         <option value="@status">
                                             @status
@@ -207,29 +351,78 @@
                             </td>
 
                             <td>
-                                @(job.DiscoveredAt.ToLocalTime().ToString("yyyy-MM-dd"))
+
+                                @(job.DiscoveredAt
+                                    .ToLocalTime()
+                                    .ToString("yyyy-MM-dd"))
+
                             </td>
 
                             <td>
 
-                                @if (job.IsArchived)
-                                {
+                                <div class="job-action-grid">
+
                                     <button class="button-secondary"
                                             disabled="@isBusy"
                                             @onclick="() =>
-                                                RestoreAsync(job.Id)">
-Restore
-</button>
-                                }
-                                else
-                                {
-                                    <button class="button-danger"
+                                                SetViewedAsync(
+                                                    job.Id,
+                                                    !job.IsViewed)">
+
+                                                                                @(job.IsViewed
+                                                                                    ? "Mark unread"
+                                                                                    : "Mark viewed")
+
+                                    </button>
+
+                                    <button class="@(job.IsSaved
+                                                ? "button-primary"
+                                                : "button-secondary")"
                                             disabled="@isBusy"
                                             @onclick="() =>
-                                                ArchiveAsync(job.Id)">
+                                                SetSavedAsync(
+                                                    job.Id,
+                                                    !job.IsSaved)">
+
+                                                                                @(job.IsSaved
+                                                                                    ? "Unsave"
+                                                                                    : "Save")
+
+                                    </button>
+
+                                    <button class="button-secondary"
+                                            disabled="@isBusy"
+                                            @onclick="() =>
+                                                SetIgnoredAsync(
+                                                    job.Id,
+                                                    !job.IsIgnored)">
+
+                                                                                @(job.IsIgnored
+                                                                                    ? "Unignore"
+                                                                                    : "Ignore")
+
+                                    </button>
+
+                                    @if (job.IsArchived)
+                                    {
+                                        <button class="button-secondary"
+                                                disabled="@isBusy"
+                                                @onclick="() =>
+                                                    RestoreAsync(job.Id)">
+Restore
+</button>
+                                    }
+                                    else
+                                    {
+                                        <button class="button-danger"
+                                                disabled="@isBusy"
+                                                @onclick="() =>
+                                                    ArchiveAsync(job.Id)">
 Archive
 </button>
-                                }
+                                    }
+
+                                </div>
 
                             </td>
 
@@ -252,30 +445,65 @@ Archive
 
     private string selectedStatus = string.Empty;
 
+    private string viewFilter = "all";
+
+    private bool savedOnly;
+
+    private bool showIgnored;
+
     private bool showArchived;
 
     private bool isBusy;
 
     private string? errorMessage;
 
+    private static readonly ApplicationStatus[]
+        StatusOptions =
+            Enum.GetValues<ApplicationStatus>()
+                .Where(x => x != ApplicationStatus.Saved)
+                .ToArray();
+
+    private List<JobModel> ActiveJobs =>
+        jobs
+            .Where(x =>
+                !x.IsArchived &&
+                !x.IsIgnored)
+            .ToList();
+
     private List<JobModel> FilteredJobs =>
         jobs
+
             .Where(x =>
                 showArchived || !x.IsArchived)
 
             .Where(x =>
+                showIgnored || !x.IsIgnored)
+
+            .Where(x =>
+                !savedOnly || x.IsSaved)
+
+            .Where(x =>
+                viewFilter switch
+                {
+                    "unread" => !x.IsViewed,
+                    "viewed" => x.IsViewed,
+                    _ => true
+                })
+
+            .Where(x =>
                 string.IsNullOrWhiteSpace(selectedStatus) ||
-                x.Status.ToString() == selectedStatus)
+                x.DisplayStatus.ToString() == selectedStatus)
 
             .Where(x =>
                 string.IsNullOrWhiteSpace(searchText) ||
                 ContainsText(x.Title, searchText) ||
-                ContainsText(x.Company, searchText) ||
-                ContainsText(x.Location, searchText) ||
                 ContainsText(x.DisplayCompany, searchText) ||
-                ContainsText(x.DisplayLocation, searchText))
+                ContainsText(x.DisplayLocation, searchText) ||
+                ContainsText(x.Description, searchText))
 
-            .OrderByDescending(x => x.DiscoveredAt)
+            .OrderBy(x => x.IsViewed)
+
+            .ThenByDescending(x => x.DiscoveredAt)
 
             .ToList();
 
@@ -288,8 +516,69 @@ Archive
     {
         await RunAsync(async () =>
         {
-            jobs =
-                await Api.GetJobsAsync();
+            jobs = await Api.GetJobsAsync();
+        });
+    }
+
+    private void ResetFilters()
+    {
+        searchText = string.Empty;
+
+        selectedStatus = string.Empty;
+
+        viewFilter = "all";
+
+        savedOnly = false;
+
+        showIgnored = false;
+
+        showArchived = false;
+    }
+
+    private Task RecordOpenAsync(Guid id)
+    {
+        return SetViewedAsync(id, true);
+    }
+
+    private async Task SetViewedAsync(
+        Guid id,
+        bool isViewed)
+    {
+        await RunAsync(async () =>
+        {
+            await Api.SetJobViewedAsync(
+                id,
+                isViewed);
+
+            jobs = await Api.GetJobsAsync();
+        });
+    }
+
+    private async Task SetSavedAsync(
+        Guid id,
+        bool isSaved)
+    {
+        await RunAsync(async () =>
+        {
+            await Api.SetJobSavedAsync(
+                id,
+                isSaved);
+
+            jobs = await Api.GetJobsAsync();
+        });
+    }
+
+    private async Task SetIgnoredAsync(
+        Guid id,
+        bool isIgnored)
+    {
+        await RunAsync(async () =>
+        {
+            await Api.SetJobIgnoredAsync(
+                id,
+                isIgnored);
+
+            jobs = await Api.GetJobsAsync();
         });
     }
 
@@ -300,7 +589,7 @@ Archive
         if (!Enum.TryParse<ApplicationStatus>(
                 value,
                 out var status) ||
-            !Enum.IsDefined(status))
+            !StatusOptions.Contains(status))
         {
             return;
         }
@@ -311,8 +600,7 @@ Archive
                 id,
                 status);
 
-            jobs =
-                await Api.GetJobsAsync();
+            jobs = await Api.GetJobsAsync();
         });
     }
 
@@ -322,8 +610,7 @@ Archive
         {
             await Api.ArchiveJobAsync(id);
 
-            jobs =
-                await Api.GetJobsAsync();
+            jobs = await Api.GetJobsAsync();
         });
     }
 
@@ -333,8 +620,7 @@ Archive
         {
             await Api.RestoreJobAsync(id);
 
-            jobs =
-                await Api.GetJobsAsync();
+            jobs = await Api.GetJobsAsync();
         });
     }
 
@@ -354,8 +640,8 @@ Archive
         catch (Exception)
         {
             errorMessage =
-                "The operation failed. " +
-                "Check the API connection.";
+                "The operation failed or could not be refreshed. " +
+                "Check the API connection and refresh the page.";
         }
         finally
         {
@@ -363,12 +649,26 @@ Archive
         }
     }
 
+    private static string GetRowClass(JobModel job)
+    {
+        if (job.IsArchived)
+            return "archived-job-row";
+
+        if (job.IsIgnored)
+            return "ignored-job-row";
+
+        if (!job.IsViewed)
+            return "unread-job-row";
+
+        return string.Empty;
+    }
+
     private static bool ContainsText(
         string? value,
         string search)
     {
         return value?.Contains(
-            search,
+            search.Trim(),
             StringComparison.OrdinalIgnoreCase)
             ?? false;
     }

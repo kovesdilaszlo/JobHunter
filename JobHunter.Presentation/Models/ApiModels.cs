@@ -60,7 +60,12 @@ public sealed record JobModel(
     ApplicationStatus Status,
     DateTimeOffset DiscoveredAt,
     bool IsArchived,
-    IReadOnlyList<JobSourceModel> Sources)
+    IReadOnlyList<JobSourceModel> Sources,
+    bool IsViewed = false,
+    DateTimeOffset? FirstViewedAt = null,
+    DateTimeOffset? LastViewedAt = null,
+    bool IsSaved = false,
+    bool IsIgnored = false)
 {
     public string DisplayCompany =>
         string.IsNullOrWhiteSpace(Company)
@@ -71,6 +76,11 @@ public sealed record JobModel(
         string.IsNullOrWhiteSpace(Location)
             ? "Unknown location"
             : Location;
+
+    public ApplicationStatus DisplayStatus =>
+        Status == ApplicationStatus.Saved
+            ? ApplicationStatus.New
+            : Status;
 }
 
 public sealed record SearchProfileModel(
@@ -94,7 +104,13 @@ public sealed record SearchExecutionModel(
     int RetrievedCount,
     int InsertedCount,
     int DuplicateCount,
-    string? ErrorMessage);
+    string? ErrorMessage)
+{
+    public TimeSpan? Duration =>
+        CompletedAt.HasValue
+            ? CompletedAt.Value - StartedAt
+            : null;
+}
 
 public sealed record ApiQuotaModel(
     JobSourceType SourceType,
@@ -108,10 +124,19 @@ public sealed record ApiQuotaModel(
             0,
             DailyLimit - RequestCount);
 
+    public bool IsExhausted =>
+        RemainingCount == 0;
+
     public double UsagePercentage =>
         DailyLimit > 0
             ? RequestCount * 100.0 / DailyLimit
             : 0;
+
+    public DateTimeOffset ResetsAt =>
+        new(
+            UsageDate.AddDays(1)
+                .ToDateTime(TimeOnly.MinValue),
+            TimeSpan.Zero);
 }
 
 public sealed record CreateSearchProfileModel(
@@ -135,3 +160,12 @@ public sealed record StartSearchModel(
 
 public sealed record UpdateJobStatusModel(
     ApplicationStatus Status);
+
+public sealed record UpdateJobViewedModel(
+    bool IsViewed);
+
+public sealed record UpdateJobSavedModel(
+    bool IsSaved);
+
+public sealed record UpdateJobIgnoredModel(
+    bool IsIgnored);

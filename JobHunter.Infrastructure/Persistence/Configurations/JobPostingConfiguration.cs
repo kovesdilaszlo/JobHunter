@@ -45,6 +45,21 @@ public sealed class JobPostingConfiguration
         builder.Property(x => x.PublishedAt)
             .IsRequired(false);
 
+        builder.Property(x => x.IsViewed)
+            .IsRequired();
+
+        builder.Property(x => x.FirstViewedAt)
+            .IsRequired(false);
+
+        builder.Property(x => x.LastViewedAt)
+            .IsRequired(false);
+
+        builder.Property(x => x.IsSaved)
+            .IsRequired();
+
+        builder.Property(x => x.IsIgnored)
+            .IsRequired();
+
         builder.Property(x => x.IsArchived)
             .IsRequired();
 

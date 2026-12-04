@@ -248,6 +248,11 @@ public sealed class JobService : IJobService
             job.Status,
             job.DiscoveredAt,
             job.IsArchived,
-            sources);
+            sources,
+            job.IsViewed,
+            job.FirstViewedAt,
+            job.LastViewedAt,
+            job.IsSaved,
+            job.IsIgnored);
     }
 }

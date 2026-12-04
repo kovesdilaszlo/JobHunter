@@ -52,6 +52,12 @@ public class JobPosting
 
         DiscoveredAt = DateTimeOffset.UtcNow;
 
+        IsViewed = false;
+
+        IsSaved = false;
+
+        IsIgnored = false;
+
         IsArchived = false;
     }
 
@@ -91,6 +97,36 @@ public class JobPosting
         private set;
     }
 
+    public bool IsViewed
+    {
+        get;
+        private set;
+    }
+
+    public DateTimeOffset? FirstViewedAt
+    {
+        get;
+        private set;
+    }
+
+    public DateTimeOffset? LastViewedAt
+    {
+        get;
+        private set;
+    }
+
+    public bool IsSaved
+    {
+        get;
+        private set;
+    }
+
+    public bool IsIgnored
+    {
+        get;
+        private set;
+    }
+
     public bool IsArchived
     {
         get;
@@ -106,6 +142,34 @@ public class JobPosting
     public IReadOnlyCollection<JobPostingSource> Sources =>
         _sources.AsReadOnly();
 
+    public void MarkAsViewed()
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        IsViewed = true;
+
+        FirstViewedAt ??= now;
+
+        LastViewedAt = now;
+    }
+
+    public void MarkAsUnread()
+    {
+        IsViewed = false;
+
+        // Preserve previous viewing timestamps.
+    }
+
+    public void SetSaved(bool isSaved)
+    {
+        IsSaved = isSaved;
+    }
+
+    public void SetIgnored(bool isIgnored)
+    {
+        IsIgnored = isIgnored;
+    }
+
     public void ChangeStatus(ApplicationStatus status)
     {
         if (!Enum.IsDefined(status))
@@ -115,6 +179,12 @@ public class JobPosting
         }
 
         Status = status;
+
+        // Temporary compatibility with the legacy status.
+        if (status == ApplicationStatus.Saved)
+        {
+            IsSaved = true;
+        }
     }
 
     public void Archive()
