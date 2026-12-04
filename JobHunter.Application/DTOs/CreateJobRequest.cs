@@ -5,8 +5,8 @@ namespace JobHunter.Application.DTOs;
 
 public sealed record CreateJobRequest(
     string Title,
-    string Company,
-    string Location,
+    string? Company,
+    string? Location,
     string Description,
     WorkArrangement WorkArrangement,
     JobSourceType SourceType,

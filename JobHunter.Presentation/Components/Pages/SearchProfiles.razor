@@ -24,6 +24,13 @@
     </div>
 }
 
+@if (warningMessage is not null)
+{
+    <div class="alert-warning">
+        @warningMessage
+    </div>
+}
+
 @if (isBusy)
 {
     <div class="alert-info">
@@ -43,37 +50,45 @@
     <div class="form-grid">
 
         <div class="form-group">
+
             <label>Profile Name</label>
 
             <input placeholder="Junior .NET Developer"
                    disabled="@isBusy"
                    @bind="profileName" />
+
         </div>
 
         <div class="form-group">
+
             <label>Keywords</label>
 
             <input placeholder="C#, .NET, ASP.NET Core"
                    disabled="@isBusy"
                    @bind="keywords" />
+
         </div>
 
         <div class="form-group">
+
             <label>Location</label>
 
             <input placeholder="Budapest"
                    disabled="@isBusy"
                    @bind="location" />
+
         </div>
 
     </div>
 
     <label class="checkbox-label">
+
         <input type="checkbox"
                disabled="@isBusy"
                @bind="includeRemote" />
 
         Include remote opportunities
+
     </label>
 
     <p class="text-muted">
@@ -124,16 +139,22 @@
     <div class="form-grid">
 
         <div class="form-group">
-            <label>Maximum Results per Search</label>
+
+            <label>
+                Maximum Results per Search
+            </label>
 
             <select @bind="maxResults"
                     disabled="@isBusy">
+
                 <option value="5">5</option>
                 <option value="10">10</option>
                 <option value="20">20</option>
                 <option value="50">50</option>
                 <option value="100">100</option>
+
             </select>
+
         </div>
 
     </div>
@@ -169,6 +190,7 @@
             <table class="data-table">
 
                 <thead>
+
                     <tr>
                         <th>Name</th>
                         <th>Keywords</th>
@@ -176,6 +198,7 @@
                         <th>Status</th>
                         <th>Actions</th>
                     </tr>
+
                 </thead>
 
                 <tbody>
@@ -185,12 +208,16 @@
                         <tr @key="profile.Id">
 
                             <td>
+
                                 <div class="job-title">
                                     @profile.Name
                                 </div>
+
                             </td>
 
-                            <td>@profile.Keywords</td>
+                            <td>
+                                @profile.Keywords
+                            </td>
 
                             <td>
                                 @(profile.Location ?? "Hungary")
@@ -199,9 +226,11 @@
                             <td>
 
                                 <span class="status-badge">
+
                                     @(profile.IsEnabled
                                         ? "Enabled"
                                         : "Disabled")
+
                                 </span>
 
                             </td>
@@ -263,7 +292,7 @@ Edit
 
             <h2>Last Search Result</h2>
 
-            <span class="status-badge">
+            <span class="@GetStatusClass(lastExecution.Status)">
                 @lastExecution.Status
             </span>
 
@@ -272,38 +301,52 @@ Edit
         <div class="stats-grid">
 
             <div class="stat-card">
+
                 <div class="stat-label">
                     Retrieved
                 </div>
+
                 <div class="stat-value">
                     @lastExecution.RetrievedCount
                 </div>
+
             </div>
 
             <div class="stat-card">
+
                 <div class="stat-label">
                     New Jobs
                 </div>
+
                 <div class="stat-value">
                     @lastExecution.InsertedCount
                 </div>
+
             </div>
 
             <div class="stat-card">
+
                 <div class="stat-label">
                     Duplicates
                 </div>
+
                 <div class="stat-value">
                     @lastExecution.DuplicateCount
                 </div>
+
             </div>
 
         </div>
 
         @if (lastExecution.ErrorMessage is not null)
         {
-            <div class="alert-error">
+            <div class="@(lastExecution.Status ==
+                 SearchExecutionStatus.PartiallyCompleted
+                    ? "alert-warning"
+                    : "alert-error")">
+
                 @lastExecution.ErrorMessage
+
             </div>
         }
 
@@ -340,6 +383,8 @@ Edit
 
     private string? successMessage;
 
+    private string? warningMessage;
+
     protected override async Task OnInitializedAsync()
     {
         await LoadAsync();
@@ -355,15 +400,19 @@ Edit
         profiles =
             await Api.GetSearchProfilesAsync();
 
-        quota = await Api.GetQuotaAsync();
+        quota =
+            await Api.GetQuotaAsync();
     }
 
     private async Task SaveProfileAsync()
     {
+        if (isBusy)
+            return;
+
         if (string.IsNullOrWhiteSpace(profileName) ||
             string.IsNullOrWhiteSpace(keywords))
         {
-            successMessage = null;
+            ClearMessages();
 
             errorMessage =
                 "Profile name and keywords are required.";
@@ -424,12 +473,12 @@ Edit
 
         keywords = profile.Keywords;
 
-        location = profile.Location ?? string.Empty;
+        location =
+            profile.Location ?? string.Empty;
 
         includeRemote = profile.IncludeRemote;
 
-        errorMessage = null;
-        successMessage = null;
+        ClearMessages();
     }
 
     private void ResetForm()
@@ -463,6 +512,9 @@ Edit
 
     private async Task SearchAsync(Guid profileId)
     {
+        if (isBusy)
+            return;
+
         lastExecution = null;
 
         await RunAsync(async () =>
@@ -478,17 +530,47 @@ Edit
                 lastExecution =
                     await Api.StartSearchAsync(request);
 
-                if (lastExecution.Status ==
-                    SearchExecutionStatus.Completed)
+                switch (lastExecution.Status)
                 {
-                    successMessage =
-                        "Search completed successfully.";
-                }
-                else
-                {
-                    errorMessage =
-                        $"Search finished with status: " +
-                        $"{lastExecution.Status}.";
+                    case SearchExecutionStatus.Completed:
+
+                        successMessage =
+                            "Search completed successfully. " +
+                            $"{lastExecution.InsertedCount} new job(s), " +
+                            $"{lastExecution.DuplicateCount} duplicate(s).";
+
+                        break;
+
+                    case SearchExecutionStatus.PartiallyCompleted:
+
+                        warningMessage =
+                            "Search partially completed. " +
+                            $"{lastExecution.InsertedCount} new job(s), " +
+                            $"{lastExecution.DuplicateCount} duplicate(s). " +
+                            "Some postings could not be imported.";
+
+                        break;
+
+                    case SearchExecutionStatus.Cancelled:
+
+                        warningMessage =
+                            "Search was cancelled.";
+
+                        break;
+
+                    case SearchExecutionStatus.Failed:
+
+                        errorMessage =
+                            "Search failed. Check Search History.";
+
+                        break;
+
+                    default:
+
+                        warningMessage =
+                            $"Search status: {lastExecution.Status}.";
+
+                        break;
                 }
             }
             finally
@@ -512,8 +594,7 @@ Edit
 
         isBusy = true;
 
-        errorMessage = null;
-        successMessage = null;
+        ClearMessages();
 
         try
         {
@@ -537,5 +618,21 @@ Edit
         {
             isBusy = false;
         }
+    }
+
+    private void ClearMessages()
+    {
+        errorMessage = null;
+
+        successMessage = null;
+
+        warningMessage = null;
+    }
+
+    private static string GetStatusClass(
+        SearchExecutionStatus status)
+    {
+        return $"status-badge status-" +
+            status.ToString().ToLowerInvariant();
     }
 }

@@ -53,14 +53,25 @@ public sealed record JobSourceModel(
 public sealed record JobModel(
     Guid Id,
     string Title,
-    string Company,
-    string Location,
+    string? Company,
+    string? Location,
     string Description,
     WorkArrangement WorkArrangement,
     ApplicationStatus Status,
     DateTimeOffset DiscoveredAt,
     bool IsArchived,
-    IReadOnlyList<JobSourceModel> Sources);
+    IReadOnlyList<JobSourceModel> Sources)
+{
+    public string DisplayCompany =>
+        string.IsNullOrWhiteSpace(Company)
+            ? "Unknown company"
+            : Company;
+
+    public string DisplayLocation =>
+        string.IsNullOrWhiteSpace(Location)
+            ? "Unknown location"
+            : Location;
+}
 
 public sealed record SearchProfileModel(
     Guid Id,
@@ -93,7 +104,9 @@ public sealed record ApiQuotaModel(
     DateTimeOffset? LastRequestAt)
 {
     public int RemainingCount =>
-        Math.Max(0, DailyLimit - RequestCount);
+        Math.Max(
+            0,
+            DailyLimit - RequestCount);
 
     public double UsagePercentage =>
         DailyLimit > 0
@@ -116,7 +129,8 @@ public sealed record UpdateSearchProfileModel(
 public sealed record StartSearchModel(
     Guid SearchProfileId,
     JobSourceType SourceType = JobSourceType.Jooble,
-    SearchTriggerType TriggerType = SearchTriggerType.Manual,
+    SearchTriggerType TriggerType =
+        SearchTriggerType.Manual,
     int MaxResults = 100);
 
 public sealed record UpdateJobStatusModel(

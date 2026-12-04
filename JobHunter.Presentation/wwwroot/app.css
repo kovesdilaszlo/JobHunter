@@ -160,6 +160,12 @@ h3 {
     color: #115e59;
 }
 
+.status-pending,
+.status-cancelled {
+    background: #e2e8f0;
+    color: #475569;
+}
+
 .button-primary,
 .button-secondary,
 .button-danger {
@@ -245,7 +251,8 @@ textarea {
 
 .alert-error,
 .alert-success,
-.alert-info {
+.alert-info,
+.alert-warning {
     padding: 14px 16px;
     border-radius: 8px;
     margin-bottom: 18px;
@@ -265,6 +272,12 @@ textarea {
 .alert-info {
     background: #dbeafe;
     color: #1e40af;
+}
+
+.alert-warning {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
 }
 
 .job-title {

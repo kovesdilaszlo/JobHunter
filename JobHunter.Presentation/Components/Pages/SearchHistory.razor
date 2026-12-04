@@ -50,6 +50,7 @@
             <table class="data-table">
 
                 <thead>
+
                     <tr>
                         <th>Started</th>
                         <th>Profile</th>
@@ -62,6 +63,7 @@
                         <th>Duration</th>
                         <th>Error</th>
                     </tr>
+
                 </thead>
 
                 <tbody>
@@ -71,9 +73,7 @@
                         <tr @key="execution.Id">
 
                             <td>
-                                @execution.StartedAt
-                                .ToLocalTime()
-                                .ToString("yyyy-MM-dd HH:mm")
+                                @(execution.StartedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))
                             </td>
 
                             <td>
@@ -81,24 +81,36 @@
                                     execution.JobSearchProfileId)
                             </td>
 
-                            <td>@execution.ProviderName</td>
-
-                            <td>@execution.TriggerType</td>
+                            <td>
+                                @execution.ProviderName
+                            </td>
 
                             <td>
+                                @execution.TriggerType
+                            </td>
+
+                            <td>
+
                                 <span class="@GetStatusClass(
                                       execution.Status)">
 
                                     @execution.Status
 
                                 </span>
+
                             </td>
 
-                            <td>@execution.RetrievedCount</td>
+                            <td>
+                                @execution.RetrievedCount
+                            </td>
 
-                            <td>@execution.InsertedCount</td>
+                            <td>
+                                @execution.InsertedCount
+                            </td>
 
-                            <td>@execution.DuplicateCount</td>
+                            <td>
+                                @execution.DuplicateCount
+                            </td>
 
                             <td>
                                 @GetDuration(execution)
@@ -137,6 +149,7 @@
     private async Task LoadAsync()
     {
         isLoading = true;
+
         errorMessage = null;
 
         try
@@ -144,9 +157,10 @@
             var profiles =
                 await Api.GetSearchProfilesAsync();
 
-            profileNames = profiles.ToDictionary(
-                x => x.Id,
-                x => x.Name);
+            profileNames =
+                profiles.ToDictionary(
+                    x => x.Id,
+                    x => x.Name);
 
             executions =
                 await Api.GetSearchHistoryAsync(100);
@@ -165,7 +179,8 @@
     private string GetProfileName(Guid id)
     {
         return profileNames.TryGetValue(
-            id, out var name)
+            id,
+            out var name)
             ? name
             : "Unknown profile";
     }

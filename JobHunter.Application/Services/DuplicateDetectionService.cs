@@ -29,33 +29,40 @@ public sealed class DuplicateDetectionService
         if (!Enum.IsDefined(request.SourceType))
         {
             throw new ArgumentOutOfRangeException(
-                nameof(request),
-                "Invalid source type.");
+                nameof(request.SourceType));
         }
 
         var normalizedUrl =
             UrlNormalizer.Normalize(request.SourceUrl);
 
         var fingerprint =
-            UrlNormalizer.CreateFingerprint(request.SourceUrl);
+            UrlNormalizer.CreateFingerprint(
+                request.SourceUrl);
+
+        var externalId =
+            string.IsNullOrWhiteSpace(request.ExternalId)
+                ? null
+                : request.ExternalId.Trim();
 
         var jobs = await _repository.GetAllAsync(
             cancellationToken);
 
-        // Level 1: Provider and external identifier.
+        // 1. Confirmed duplicate by provider and external ID.
 
-        if (!string.IsNullOrWhiteSpace(request.ExternalId))
+        if (externalId is not null)
         {
-            var externalId = request.ExternalId.Trim();
-
             foreach (var job in jobs)
             {
-                if (job.Sources.Any(source =>
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var match = job.Sources.Any(source =>
                     source.SourceType == request.SourceType &&
                     string.Equals(
                         source.ExternalId,
                         externalId,
-                        StringComparison.Ordinal)))
+                        StringComparison.Ordinal));
+
+                if (match)
                 {
                     return new DuplicateCheckResult(
                         DuplicateMatchType.ExternalId,
@@ -65,13 +72,23 @@ public sealed class DuplicateDetectionService
             }
         }
 
-        // Level 2: URL fingerprint.
+        // 2. Confirmed duplicate by normalized URL.
 
         foreach (var job in jobs)
         {
-            if (job.Sources.Any(source =>
-                source.UrlFingerprint == fingerprint &&
-                source.NormalizedUrl == normalizedUrl))
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var match = job.Sources.Any(source =>
+                string.Equals(
+                    source.UrlFingerprint,
+                    fingerprint,
+                    StringComparison.Ordinal) &&
+                string.Equals(
+                    source.NormalizedUrl,
+                    normalizedUrl,
+                    StringComparison.Ordinal));
+
+            if (match)
             {
                 return new DuplicateCheckResult(
                     DuplicateMatchType.NormalizedUrl,
@@ -80,21 +97,35 @@ public sealed class DuplicateDetectionService
             }
         }
 
-        // Level 3: Conservative metadata comparison.
+        // 3. Possible duplicate by metadata.
+        // Missing company or location cannot establish a match.
 
-        var title = NormalizeText(request.Title);
-        var company = NormalizeText(request.Company);
-        var location = NormalizeText(request.Location);
-
-        if (title.Length > 0 &&
-            company.Length > 0 &&
-            location.Length > 0)
+        if (!string.IsNullOrWhiteSpace(request.Title) &&
+            !string.IsNullOrWhiteSpace(request.Company) &&
+            !string.IsNullOrWhiteSpace(request.Location))
         {
+            var title = NormalizeText(request.Title);
+
+            var company = NormalizeText(request.Company);
+
+            var location = NormalizeText(request.Location);
+
             foreach (var job in jobs)
             {
-                if (NormalizeText(job.Title) == title &&
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (string.IsNullOrWhiteSpace(job.Company) ||
+                    string.IsNullOrWhiteSpace(job.Location))
+                {
+                    continue;
+                }
+
+                var match =
+                    NormalizeText(job.Title) == title &&
                     NormalizeText(job.Company) == company &&
-                    NormalizeText(job.Location) == location)
+                    NormalizeText(job.Location) == location;
+
+                if (match)
                 {
                     return new DuplicateCheckResult(
                         DuplicateMatchType.PossibleMatch,
@@ -107,7 +138,7 @@ public sealed class DuplicateDetectionService
         return new DuplicateCheckResult(
             DuplicateMatchType.None,
             null,
-            "No duplicate detected.");
+            "No duplicate was found.");
     }
 
     public static string NormalizeUrl(string url)
@@ -115,13 +146,15 @@ public sealed class DuplicateDetectionService
         return UrlNormalizer.Normalize(url);
     }
 
-    public static string NormalizeText(string? text)
+    public static string NormalizeText(string? value)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (string.IsNullOrWhiteSpace(value))
+        {
             return string.Empty;
+        }
 
         return Regex.Replace(
-            text.Trim().ToLowerInvariant(),
+            value.Trim().ToLowerInvariant(),
             @"\s+",
             " ");
     }

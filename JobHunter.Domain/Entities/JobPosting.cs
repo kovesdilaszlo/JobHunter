@@ -14,56 +14,107 @@ public class JobPosting
 
     public JobPosting(
         string title,
-        string company,
-        string location,
+        string? company,
+        string? location,
         string description,
         WorkArrangement workArrangement)
     {
-        Id = Guid.NewGuid();
-
-        Title = RequireText(title, nameof(title));
-        Company = RequireText(company, nameof(company));
-        Location = RequireText(location, nameof(location));
-        Description = description ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            throw new ArgumentException(
+                "Title cannot be empty.",
+                nameof(title));
+        }
 
         if (!Enum.IsDefined(workArrangement))
-            throw new ArgumentOutOfRangeException(nameof(workArrangement));
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(workArrangement));
+        }
+
+        Id = Guid.NewGuid();
+
+        Title = title.Trim();
+
+        Company = string.IsNullOrWhiteSpace(company)
+            ? null
+            : company.Trim();
+
+        Location = string.IsNullOrWhiteSpace(location)
+            ? null
+            : location.Trim();
+
+        Description = description ?? string.Empty;
 
         WorkArrangement = workArrangement;
+
         Status = ApplicationStatus.New;
+
         DiscoveredAt = DateTimeOffset.UtcNow;
+
+        IsArchived = false;
     }
 
     public Guid Id { get; private set; }
 
-    public string Title { get; private set; } = string.Empty;
+    public string Title { get; private set; }
+        = string.Empty;
 
-    public string Company { get; private set; } = string.Empty;
+    public string? Company { get; private set; }
 
-    public string Location { get; private set; } = string.Empty;
+    public string? Location { get; private set; }
 
-    public string Description { get; private set; } = string.Empty;
+    public string Description { get; private set; }
+        = string.Empty;
 
-    public WorkArrangement WorkArrangement { get; private set; }
-
-    public ApplicationStatus Status { get; private set; }
-
-    public DateTimeOffset DiscoveredAt { get; private set; }
-
-    public DateTimeOffset? PublishedAt { get; private set; }
-
-    public bool IsArchived { get; private set; }
-
-    public DateTimeOffset? ArchivedAt { get; private set; }
-
-    public IReadOnlyCollection<JobPostingSource> Sources => _sources.AsReadOnly();
-
-    public void ChangeStatus(ApplicationStatus newStatus)
+    public WorkArrangement WorkArrangement
     {
-        if (!Enum.IsDefined(newStatus))
-            throw new ArgumentOutOfRangeException(nameof(newStatus));
+        get;
+        private set;
+    }
 
-        Status = newStatus;
+    public ApplicationStatus Status
+    {
+        get;
+        private set;
+    }
+
+    public DateTimeOffset DiscoveredAt
+    {
+        get;
+        private set;
+    }
+
+    public DateTimeOffset? PublishedAt
+    {
+        get;
+        private set;
+    }
+
+    public bool IsArchived
+    {
+        get;
+        private set;
+    }
+
+    public DateTimeOffset? ArchivedAt
+    {
+        get;
+        private set;
+    }
+
+    public IReadOnlyCollection<JobPostingSource> Sources =>
+        _sources.AsReadOnly();
+
+    public void ChangeStatus(ApplicationStatus status)
+    {
+        if (!Enum.IsDefined(status))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(status));
+        }
+
+        Status = status;
     }
 
     public void Archive()
@@ -72,12 +123,17 @@ public class JobPosting
             return;
 
         IsArchived = true;
+
         ArchivedAt = DateTimeOffset.UtcNow;
     }
 
     public void Restore()
     {
+        if (!IsArchived)
+            return;
+
         IsArchived = false;
+
         ArchivedAt = null;
     }
 
@@ -85,24 +141,21 @@ public class JobPosting
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        if (_sources.Any(s =>
-            s.SourceType == source.SourceType &&
-            s.NormalizedUrl == source.NormalizedUrl))
+        var alreadyExists = _sources.Any(existing =>
+            existing.SourceType == source.SourceType &&
+            string.Equals(
+                existing.NormalizedUrl,
+                source.NormalizedUrl,
+                StringComparison.Ordinal));
+
+        if (alreadyExists)
         {
             throw new InvalidOperationException(
-                "This source already exists for the job posting.");
+                "The job source already exists.");
         }
 
         source.AssignToJob(Id);
+
         _sources.Add(source);
-    }
-
-    private static string RequireText(string? value, string parameterName)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            throw new ArgumentException(
-                "Value cannot be empty.", parameterName);
-
-        return value.Trim();
     }
 }

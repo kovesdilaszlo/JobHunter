@@ -8,5 +8,5 @@ public sealed record DuplicateCheckRequest(
     string? ExternalId,
     string SourceUrl,
     string Title,
-    string Company,
-    string Location);
+    string? Company,
+    string? Location);

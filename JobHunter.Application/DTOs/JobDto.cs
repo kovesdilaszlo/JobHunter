@@ -6,8 +6,8 @@ namespace JobHunter.Application.DTOs;
 public sealed record JobDto(
     Guid Id,
     string Title,
-    string Company,
-    string Location,
+    string? Company,
+    string? Location,
     string Description,
     WorkArrangement WorkArrangement,
     ApplicationStatus Status,

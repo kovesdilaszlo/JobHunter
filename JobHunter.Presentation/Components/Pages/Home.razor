@@ -28,14 +28,20 @@ else
     <div class="stats-grid">
 
         <div class="stat-card">
-            <div class="stat-label">Total Jobs</div>
+            <div class="stat-label">
+                Total Jobs
+            </div>
+
             <div class="stat-value">
                 @ActiveJobs.Count
             </div>
         </div>
 
         <div class="stat-card">
-            <div class="stat-label">New Jobs</div>
+            <div class="stat-label">
+                New Jobs
+            </div>
+
             <div class="stat-value">
                 @ActiveJobs.Count(
                     x => x.Status == ApplicationStatus.New)
@@ -43,7 +49,10 @@ else
         </div>
 
         <div class="stat-card">
-            <div class="stat-label">Applied</div>
+            <div class="stat-label">
+                Applied
+            </div>
+
             <div class="stat-value">
                 @ActiveJobs.Count(
                     x => x.Status == ApplicationStatus.Applied)
@@ -51,7 +60,10 @@ else
         </div>
 
         <div class="stat-card">
-            <div class="stat-label">Interviews</div>
+            <div class="stat-label">
+                Interviews
+            </div>
+
             <div class="stat-value">
                 @ActiveJobs.Count(
                     x => x.Status == ApplicationStatus.Interview)
@@ -59,7 +71,10 @@ else
         </div>
 
         <div class="stat-card">
-            <div class="stat-label">Active Search Profiles</div>
+            <div class="stat-label">
+                Active Search Profiles
+            </div>
+
             <div class="stat-value">
                 @profiles.Count(x => x.IsEnabled)
             </div>
@@ -72,32 +87,44 @@ else
         <section class="panel">
 
             <div class="panel-header">
+
                 <h2>Jooble API Quota</h2>
 
                 <button class="button-secondary"
+                        disabled="@isLoading"
                         @onclick="LoadAsync">
                     Refresh
                 </button>
+
             </div>
 
             <div class="stats-grid">
 
                 <div>
-                    <div class="stat-label">Daily Limit</div>
+                    <div class="stat-label">
+                        Daily Limit
+                    </div>
+
                     <div class="stat-value">
                         @quota.DailyLimit
                     </div>
                 </div>
 
                 <div>
-                    <div class="stat-label">Used Requests</div>
+                    <div class="stat-label">
+                        Used Requests
+                    </div>
+
                     <div class="stat-value">
                         @quota.RequestCount
                     </div>
                 </div>
 
                 <div>
-                    <div class="stat-label">Remaining Requests</div>
+                    <div class="stat-label">
+                        Remaining Requests
+                    </div>
+
                     <div class="stat-value">
                         @quota.RemainingCount
                     </div>
@@ -112,7 +139,7 @@ else
             </div>
 
             <div class="text-muted">
-                @quota.UsagePercentage.ToString("F1")%
+                @(quota.UsagePercentage.ToString("F1"))%
                 of the daily quota used.
             </div>
 
@@ -122,28 +149,33 @@ else
     <section class="panel">
 
         <div class="panel-header">
+
             <h2>Recent Job Postings</h2>
 
             <a href="jobs"
                class="button-secondary">
                 View All Jobs
             </a>
+
         </div>
 
         @if (ActiveJobs.Count == 0)
         {
             <div class="empty-state">
+
                 <p>No job postings found.</p>
 
                 <a href="search-profiles"
                    class="button-primary">
                     Create Search Profile
                 </a>
+
             </div>
         }
         else
         {
             <div class="table-container">
+
                 <table class="data-table">
 
                     <thead>
@@ -156,29 +188,43 @@ else
                     </thead>
 
                     <tbody>
+
                         @foreach (var job in ActiveJobs
                             .OrderByDescending(
                                 x => x.DiscoveredAt)
                             .Take(10))
                         {
-                            <tr>
+                            <tr @key="job.Id">
+
                                 <td>
                                     <div class="job-title">
                                         @job.Title
                                     </div>
                                 </td>
-                                <td>@job.Company</td>
-                                <td>@job.Location</td>
+
                                 <td>
+                                    @job.DisplayCompany
+                                </td>
+
+                                <td>
+                                    @job.DisplayLocation
+                                </td>
+
+                                <td>
+
                                     <span class="@GetStatusClass(job.Status)">
                                         @job.Status
                                     </span>
+
                                 </td>
+
                             </tr>
                         }
+
                     </tbody>
 
                 </table>
+
             </div>
         }
 
@@ -197,12 +243,15 @@ else
     private string? errorMessage;
 
     private List<JobModel> ActiveJobs =>
-        jobs.Where(x => !x.IsArchived).ToList();
+        jobs
+            .Where(x => !x.IsArchived)
+            .ToList();
 
     private string QuotaStyle =>
         $"width: {Math.Clamp(
             quota?.UsagePercentage ?? 0,
-            0, 100).ToString(
+            0,
+            100).ToString(
                 System.Globalization.CultureInfo.InvariantCulture)}%;";
 
     protected override async Task OnInitializedAsync()
@@ -213,6 +262,7 @@ else
     private async Task LoadAsync()
     {
         isLoading = true;
+
         errorMessage = null;
 
         try
@@ -222,7 +272,8 @@ else
             profiles =
                 await Api.GetSearchProfilesAsync();
 
-            quota = await Api.GetQuotaAsync();
+            quota =
+                await Api.GetQuotaAsync();
         }
         catch (Exception)
         {

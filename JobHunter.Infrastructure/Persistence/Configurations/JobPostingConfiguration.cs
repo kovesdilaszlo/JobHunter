@@ -15,17 +15,20 @@ public sealed class JobPostingConfiguration
 
         builder.HasKey(x => x.Id);
 
+        builder.Property(x => x.Id)
+            .ValueGeneratedNever();
+
         builder.Property(x => x.Title)
-            .IsRequired()
-            .HasMaxLength(300);
+            .HasMaxLength(300)
+            .IsRequired();
 
         builder.Property(x => x.Company)
-            .IsRequired()
-            .HasMaxLength(200);
+            .HasMaxLength(200)
+            .IsRequired(false);
 
         builder.Property(x => x.Location)
-            .IsRequired()
-            .HasMaxLength(200);
+            .HasMaxLength(200)
+            .IsRequired(false);
 
         builder.Property(x => x.Description)
             .IsRequired();
@@ -39,8 +42,14 @@ public sealed class JobPostingConfiguration
         builder.Property(x => x.DiscoveredAt)
             .IsRequired();
 
+        builder.Property(x => x.PublishedAt)
+            .IsRequired(false);
+
         builder.Property(x => x.IsArchived)
             .IsRequired();
+
+        builder.Property(x => x.ArchivedAt)
+            .IsRequired(false);
 
         builder.HasMany(x => x.Sources)
             .WithOne()
@@ -48,7 +57,8 @@ public sealed class JobPostingConfiguration
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Navigation(x => x.Sources)
-            .UsePropertyAccessMode(PropertyAccessMode.Field);
+            .UsePropertyAccessMode(
+                PropertyAccessMode.Field);
 
         builder.HasIndex(x => x.DiscoveredAt);
 

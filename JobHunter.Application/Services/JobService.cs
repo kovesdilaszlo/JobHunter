@@ -1,6 +1,5 @@
 ﻿
 using JobHunter.Application.DTOs;
-using JobHunter.Application.Enums;
 using JobHunter.Application.Interfaces;
 using JobHunter.Domain.Entities;
 using JobHunter.Domain.Enums;
@@ -10,16 +9,20 @@ namespace JobHunter.Application.Services;
 public sealed class JobService : IJobService
 {
     private readonly IJobRepository _repository;
-    private readonly IDuplicateDetectionService _duplicateService;
+
+    private readonly IDuplicateDetectionService
+        _duplicateDetectionService;
 
     public JobService(
         IJobRepository repository,
         IDuplicateDetectionService duplicateService)
     {
         _repository = repository
-            ?? throw new ArgumentNullException(nameof(repository));
+            ?? throw new ArgumentNullException(
+                nameof(repository));
 
-        _duplicateService = duplicateService
+        _duplicateDetectionService =
+            duplicateService
             ?? throw new ArgumentNullException(
                 nameof(duplicateService));
     }
@@ -30,7 +33,6 @@ public sealed class JobService : IJobService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        // Validate the input before performing duplicate detection.
         var newJob = new JobPosting(
             request.Title,
             request.Company,
@@ -43,41 +45,53 @@ public sealed class JobService : IJobService
             request.SourceUrl,
             request.ExternalId);
 
-        var duplicateRequest = new DuplicateCheckRequest(
-            request.SourceType,
-            request.ExternalId,
-            request.SourceUrl,
-            request.Title,
-            request.Company,
-            request.Location);
+        var duplicateRequest =
+            new DuplicateCheckRequest(
+                request.SourceType,
+                request.ExternalId,
+                request.SourceUrl,
+                newJob.Title,
+                newJob.Company,
+                newJob.Location);
 
-        var duplicate = await _duplicateService.CheckAsync(
-            duplicateRequest,
-            cancellationToken);
+        var duplicateResult =
+            await _duplicateDetectionService.CheckAsync(
+                duplicateRequest,
+                cancellationToken);
 
-        if (duplicate.IsConfirmedDuplicate)
+        if (duplicateResult.IsConfirmedDuplicate)
         {
-            if (duplicate.ExistingJobId is not Guid existingId)
+            if (!duplicateResult.ExistingJobId.HasValue)
             {
                 throw new InvalidOperationException(
-                    "Confirmed duplicate has no existing job ID.");
+                    "Duplicate result has no existing job ID.");
             }
 
-            var existingJob = await _repository.GetByIdAsync(
-                existingId,
-                cancellationToken);
+            var existingJob =
+                await _repository.GetByIdAsync(
+                    duplicateResult.ExistingJobId.Value,
+                    cancellationToken);
 
             if (existingJob is null)
             {
                 throw new InvalidOperationException(
-                    "Duplicate detection referenced a missing job.");
+                    "The matching job could not be found.");
             }
 
             var alreadyLinked = existingJob.Sources.Any(source =>
                 source.SourceType == newSource.SourceType &&
-                (source.NormalizedUrl == newSource.NormalizedUrl ||
-                 (!string.IsNullOrWhiteSpace(newSource.ExternalId) &&
-                  source.ExternalId == newSource.ExternalId)));
+                (
+                    source.NormalizedUrl ==
+                        newSource.NormalizedUrl ||
+
+                    (
+                        !string.IsNullOrWhiteSpace(
+                            newSource.ExternalId) &&
+
+                        source.ExternalId ==
+                            newSource.ExternalId
+                    )
+                ));
 
             if (!alreadyLinked)
             {
@@ -89,10 +103,10 @@ public sealed class JobService : IJobService
 
             return new CreateJobResult(
                 MapToDto(existingJob),
-                WasCreated: false,
-                SourceWasAdded: !alreadyLinked,
-                MatchType: duplicate.MatchType,
-                PossibleDuplicateJobId: null);
+                false,
+                !alreadyLinked,
+                duplicateResult.MatchType,
+                null);
         }
 
         newJob.AddSource(newSource);
@@ -106,13 +120,12 @@ public sealed class JobService : IJobService
 
         return new CreateJobResult(
             MapToDto(newJob),
-            WasCreated: true,
-            SourceWasAdded: true,
-            MatchType: duplicate.MatchType,
-            PossibleDuplicateJobId:
-                duplicate.IsPossibleDuplicate
-                    ? duplicate.ExistingJobId
-                    : null);
+            true,
+            true,
+            duplicateResult.MatchType,
+            duplicateResult.IsPossibleDuplicate
+                ? duplicateResult.ExistingJobId
+                : null);
     }
 
     public async Task<JobDto?> GetByIdAsync(
@@ -125,7 +138,9 @@ public sealed class JobService : IJobService
             id,
             cancellationToken);
 
-        return job is null ? null : MapToDto(job);
+        return job is null
+            ? null
+            : MapToDto(job);
     }
 
     public async Task<IReadOnlyList<JobDto>> GetAllAsync(
@@ -134,7 +149,9 @@ public sealed class JobService : IJobService
         var jobs = await _repository.GetAllAsync(
             cancellationToken);
 
-        return jobs.Select(MapToDto).ToList();
+        return jobs
+            .Select(MapToDto)
+            .ToList();
     }
 
     public async Task<bool> ChangeStatusAsync(
@@ -145,14 +162,17 @@ public sealed class JobService : IJobService
         ValidateId(id);
 
         var job = await _repository.GetByIdAsync(
-            id, cancellationToken);
+            id,
+            cancellationToken);
 
         if (job is null)
             return false;
 
         job.ChangeStatus(status);
 
-        await _repository.SaveChangesAsync(cancellationToken);
+        await _repository.SaveChangesAsync(
+            cancellationToken);
+
         return true;
     }
 
@@ -163,14 +183,17 @@ public sealed class JobService : IJobService
         ValidateId(id);
 
         var job = await _repository.GetByIdAsync(
-            id, cancellationToken);
+            id,
+            cancellationToken);
 
         if (job is null)
             return false;
 
         job.Archive();
 
-        await _repository.SaveChangesAsync(cancellationToken);
+        await _repository.SaveChangesAsync(
+            cancellationToken);
+
         return true;
     }
 
@@ -181,14 +204,17 @@ public sealed class JobService : IJobService
         ValidateId(id);
 
         var job = await _repository.GetByIdAsync(
-            id, cancellationToken);
+            id,
+            cancellationToken);
 
         if (job is null)
             return false;
 
         job.Restore();
 
-        await _repository.SaveChangesAsync(cancellationToken);
+        await _repository.SaveChangesAsync(
+            cancellationToken);
+
         return true;
     }
 
