@@ -1,0 +1,34 @@
+sequenceDiagram
+    actor U as User
+    participant UI as Blazor
+    participant API as SearchExecutionsController
+    participant E as SearchExecutionService
+    participant R as ScopedSearchImportRunner
+    participant I as Import services
+    participant P as JoobleJobProvider
+    participant Q as JoobleQuotaHandler
+    participant J as Jooble API
+    participant DB as SQL Server
+    U->>UI: Search Now
+    UI->>API: POST /api/search-executions
+    API->>E: ExecuteAsync
+    E->>DB: Save Running execution
+    E->>R: RunAsync in separate scope
+    R->>I: ImportAsync (synchronized)
+    I->>P: Search
+    loop Each requested page
+        P->>Q: HTTP request
+        Q->>DB: Reserve quota
+        alt Quota available
+            Q->>J: Send request
+            J-->>P: Job results
+        else Quota exhausted
+            Q-->>P: Quota exception
+        end
+    end
+    I->>DB: Validate, deduplicate and save jobs
+    I-->>E: Import result via runner
+    E->>DB: Save final execution state
+    E-->>API: Execution DTO
+    API-->>UI: Result or HTTP error
+    UI-->>U: Search outcome

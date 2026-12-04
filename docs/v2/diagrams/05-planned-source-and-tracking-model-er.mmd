@@ -1,0 +1,36 @@
+erDiagram
+    JobSearchProfile ||--o{ SearchProfileSource : selects
+    JobSource ||--o{ SearchProfileSource : assigned_to
+    JobSource ||--o{ JobPostingSource : provides
+    JobPosting ||--o{ JobPostingSource : has
+    JobPosting ||--o| JobApplication : tracks
+    JobApplication ||--o{ ApplicationStatusHistory : records
+    JobSearchProfile ||--o{ SearchExecution : runs
+    JobSource o|--o{ SearchExecution : identifies
+    SearchScheduleRun o|--o{ SearchExecution : groups
+    JobPosting {
+        guid Id PK
+        string Company "nullable"
+        datetime FirstViewedAt "nullable"
+        datetime LastViewedAt "nullable"
+        bool IsSaved
+        bool IsIgnored
+        bool IsArchived
+    }
+    JobApplication {
+        guid Id PK
+        guid JobPostingId FK, UK
+        int Stage
+        guid SubmittedCvVersionId FK
+    }
+    ApplicationStatusHistory {
+        guid Id PK
+        guid ApplicationId FK
+        int FromStage
+        int ToStage
+        datetime ChangedAt
+    }
+    SearchProfileSource {
+        guid ProfileId PK, FK
+        guid JobSourceId PK, FK
+    }

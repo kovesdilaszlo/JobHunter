@@ -1,0 +1,34 @@
+erDiagram
+    ProfessionalProfile ||--o{ ProfileSkill : owns
+    ProfessionalProfile ||--o{ WorkExperience : owns
+    ProfessionalProfile ||--o{ Education : owns
+    ProfessionalProfile ||--o{ PortfolioProject : owns
+    ProfessionalProfile ||--o{ Certification : owns
+    ProfessionalProfile ||--o{ ProfileLanguage : owns
+    ProfessionalProfile ||--o{ CvDocument : owns
+    JobPosting o|--o{ CvDocument : targets
+    RoleTemplate o|--o{ CvDocument : guides
+    CvDocument ||--o{ CvVersion : versions
+    CvVersion o|--o{ JobApplication : submitted_with
+    ProfileSkill {
+        guid Id PK
+        guid ProfileId FK
+        string CanonicalName
+        string Category
+        string Proficiency
+        string Evidence
+    }
+    CvDocument {
+        guid Id PK
+        guid ProfileId FK
+        guid JobPostingId FK
+        guid RoleTemplateId FK
+    }
+    CvVersion {
+        guid Id PK
+        guid CvDocumentId FK
+        int VersionNumber
+        string ContentSnapshot
+        string Language
+        datetime ApprovedAt
+    }

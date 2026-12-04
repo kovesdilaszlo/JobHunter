@@ -1,0 +1,10 @@
+flowchart TD
+    P[JobHunter.Presentation] -. HTTP only .-> API[JobHunter.API]
+    API --> A[JobHunter.Application]
+    API --> I[JobHunter.Infrastructure]
+    I --> A
+    I --> D[JobHunter.Domain]
+    A --> D
+    T[JobHunter.Test] --> A
+    T --> I
+    T --> D

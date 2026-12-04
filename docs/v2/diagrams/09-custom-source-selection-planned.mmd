@@ -1,0 +1,19 @@
+flowchart TD
+    A[Configured source URL] --> B{Allowed source and safe destination?}
+    B -- No --> X[Reject or require review]
+    B -- Yes --> C{Documented API or RSS available?}
+    C -- Yes --> D[API or feed adapter]
+    C -- No --> E{JobPosting JSON-LD available?}
+    E -- Yes --> F[JSON-LD extractor]
+    E -- No --> G{Approved HTML selectors usable?}
+    G -- Yes --> H[HTML parser]
+    G -- No --> I{Browser rendering permitted and needed?}
+    I -- Yes --> J[Bounded Playwright extraction]
+    I -- No --> X
+    D --> K[Validate and preview sample]
+    F --> K
+    H --> K
+    J --> K
+    K --> L{User accepts configuration?}
+    L -- Yes --> M[Enable source]
+    L -- No --> X

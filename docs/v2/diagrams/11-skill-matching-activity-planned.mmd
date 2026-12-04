@@ -1,0 +1,13 @@
+flowchart TD
+    A[User profile and role or job requirements] --> B[Normalize aliases and confirm extracted tags]
+    B --> C{Any requirement tags?}
+    C -- No --> D[Score unavailable]
+    C -- Yes --> E[Deduplicate tags and assign weights]
+    E --> F[Compare with user-provided skills]
+    F --> G[Calculate weighted match percentage]
+    F --> H[List missing or uncertain skills]
+    G --> I[Rank evidence-linked experience and projects]
+    H --> I
+    D --> I
+    I --> J[Generate CV from supported facts only]
+    J --> K[User review and approval]

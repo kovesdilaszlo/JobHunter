@@ -1,0 +1,30 @@
+sequenceDiagram
+    actor U as User
+    participant UI as Blazor CV page
+    participant API as REST API
+    participant G as CV generation use case
+    participant M as Skill matching
+    participant DB as SQL Server
+    participant R as Document renderer
+    U->>UI: Select job or role and language
+    UI->>API: POST /api/cvs
+    API->>G: Generate draft
+    G->>DB: Load profile and target facts
+    G->>M: Match requirements and rank evidence
+    M-->>G: Matched and missing tags
+    G->>DB: Save draft snapshot
+    G-->>UI: Draft via API
+    U->>UI: Review and edit
+    UI->>API: Save new version and approve
+    API->>DB: Persist exact approved snapshot
+    U->>UI: Export PDF or DOCX
+    UI->>API: Request approved version export
+    API->>DB: Load approved snapshot
+    API->>R: Render snapshot
+    R-->>API: File bytes
+    API-->>UI: Private download
+    opt User records application
+        U->>UI: Select actual submitted CV version
+        UI->>API: Update application
+        API->>DB: Link application to CvVersion
+    end

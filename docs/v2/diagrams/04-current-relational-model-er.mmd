@@ -1,0 +1,46 @@
+erDiagram
+    JobPosting ||--o{ JobPostingSource : has
+    JobPosting ||--o| JobApplication : tracks
+    JobSearchProfile ||--o{ SearchExecution : runs
+    JobPosting {
+        guid Id PK
+        string Title
+        string Company
+        string Location
+        int Status
+        bool IsArchived
+    }
+    JobPostingSource {
+        guid Id PK
+        guid JobPostingId FK
+        int SourceType
+        string ExternalId
+        string OriginalUrl
+        string UrlFingerprint
+    }
+    JobApplication {
+        guid Id PK
+        guid JobPostingId FK, UK
+        datetime AppliedAt
+        string Notes
+    }
+    JobSearchProfile {
+        guid Id PK
+        string Keywords
+        string Location
+        bool IsEnabled
+    }
+    SearchExecution {
+        guid Id PK
+        guid JobSearchProfileId FK
+        int Status
+        int RetrievedCount
+        int InsertedCount
+        int DuplicateCount
+    }
+    ApiQuotaUsage {
+        guid Id PK
+        int SourceType
+        date UsageDate
+        int RequestCount
+    }

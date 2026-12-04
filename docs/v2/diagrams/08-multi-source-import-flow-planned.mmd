@@ -1,0 +1,23 @@
+flowchart TD
+    S[Manual or scheduled search] --> P[Load enabled profile and sources]
+    P --> N{Next source available?}
+    N -- No --> F[Summarize cycle]
+    N -- Yes --> A{Authorized and within limits?}
+    A -- No --> X[Record skipped or blocked source]
+    A -- Yes --> B[Fetch via source adapter]
+    B --> C{Fetch successful?}
+    C -- No --> H[Record isolated source failure]
+    C -- Yes --> D[Normalize records and preserve provenance]
+    D --> V{Next record valid?}
+    V -- No --> E[Reject invalid title or URL]
+    V -- Yes --> G{Confirmed duplicate?}
+    G -- Yes --> L[Attach or update source record]
+    G -- No --> M[Insert job; flag uncertain match for review]
+    E --> K{More records?}
+    L --> K
+    M --> K
+    K -- Yes --> V
+    K -- No --> R[Save per-source results]
+    X --> N
+    H --> N
+    R --> N

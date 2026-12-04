@@ -1,0 +1,9 @@
+flowchart LR
+    U[Job seeker] --> J[JobHunter 2.0]
+    J --> A[Jooble REST API]
+    J --> B[Authorized ATS APIs]
+    J --> C[Approved career pages and RSS]
+    D[Permitted job alerts] --> J
+    J --> DB[(SQL Server)]
+    J --> E[Private PDF and DOCX exports]
+    J -. Optional opt-in .-> AI[External AI provider]

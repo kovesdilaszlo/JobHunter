@@ -1,0 +1,10 @@
+flowchart TD
+    A[Application starts or timer ticks] --> B[Find due schedule slot in configured time zone]
+    B --> C{Unclaimed eligible slot?}
+    C -- No --> W[Wait for next tick]
+    C -- Yes --> D[Persist unique slot claim]
+    D --> E[Load enabled profiles and sources]
+    E --> F[Run bounded searches in separate scopes]
+    F --> G[Record per-source results and slot state]
+    G --> W
+    W --> B
