@@ -1,4 +1,4 @@
-﻿
+
 # JobHunter - Test Plan
 
 ## 1. Introduction

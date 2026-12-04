@@ -1,4 +1,4 @@
-﻿
+
 # JobHunter - Development Guide
 
 ## 1. Purpose

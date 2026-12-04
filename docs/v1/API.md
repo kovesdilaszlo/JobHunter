@@ -1,4 +1,4 @@
-﻿
+
 # JobHunter - REST API Specification
 
 ## 1. Overview
