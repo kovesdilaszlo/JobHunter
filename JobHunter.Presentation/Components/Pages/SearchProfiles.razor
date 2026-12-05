@@ -2,12 +2,12 @@
 @rendermode InteractiveServer
 @inject JobHunterApiClient Api
 
-<PageTitle>Search Profiles | JobHunter</PageTitle>
+<PageTitle>@L("Search Profiles | JobHunter")</PageTitle>
 
-<h1>Search Profiles</h1>
+<h1>@L("Search Profiles")</h1>
 
 <p class="page-description">
-    Configure and execute your job searches.
+    @L("Configure and execute your job searches.")
 </p>
 
 @if (errorMessage is not null)
@@ -34,8 +34,7 @@
 @if (isBusy)
 {
     <div class="alert-info">
-        Processing request. A job search may take
-        longer than a regular operation.
+        @L("Processing request. A job search may take longer than a regular operation.")
     </div>
 }
 
@@ -43,15 +42,15 @@
 
     <h2>
         @(editingId.HasValue
-            ? "Edit Search Profile"
-            : "Create Search Profile")
+            ? L("Edit Search Profile")
+            : L("Create Search Profile"))
     </h2>
 
     <div class="form-grid">
 
         <div class="form-group">
 
-            <label>Profile Name</label>
+            <label>@L("Profile Name")</label>
 
             <input placeholder="Junior .NET Developer"
                    disabled="@isBusy"
@@ -61,7 +60,7 @@
 
         <div class="form-group">
 
-            <label>Keywords</label>
+            <label>@L("Keywords")</label>
 
             <input placeholder="C#, .NET, ASP.NET Core"
                    disabled="@isBusy"
@@ -71,7 +70,7 @@
 
         <div class="form-group">
 
-            <label>Location</label>
+            <label>@L("Location")</label>
 
             <input placeholder="Budapest"
                    disabled="@isBusy"
@@ -87,13 +86,12 @@
                disabled="@isBusy"
                @bind="includeRemote" />
 
-        Include remote opportunities
+        @L("Include remote opportunities")
 
     </label>
 
     <p class="text-muted">
-        Remote preference is stored in the profile.
-        Jooble does not currently enforce this filter.
+        @L("Remote preference is stored in the profile. Jooble does not currently enforce this filter.")
     </p>
 
     <div class="action-group">
@@ -103,8 +101,8 @@
                 @onclick="SaveProfileAsync">
 
             @(editingId.HasValue
-                ? "Save Changes"
-                : "Create Profile")
+                ? L("Save Changes")
+                : L("Create Profile"))
 
         </button>
 
@@ -113,7 +111,7 @@
             <button class="button-secondary"
                     disabled="@isBusy"
                     @onclick="ResetForm">
-                Cancel
+                @L("Cancel")
             </button>
         }
 
@@ -125,12 +123,12 @@
 
     <div class="panel-header">
 
-        <h2>Search Settings</h2>
+        <h2>@L("Search Settings")</h2>
 
         @if (quota is not null)
         {
             <span class="status-badge">
-                @quota.RemainingCount requests remaining
+                @quota.RemainingCount @L("requests remaining")
             </span>
         }
 
@@ -141,7 +139,7 @@
         <div class="form-group">
 
             <label>
-                Maximum Results per Search
+                @L("Maximum Results per Search")
             </label>
 
             <select @bind="maxResults"
@@ -166,13 +164,13 @@
     <div class="panel-header">
 
         <h2>
-            Existing Profiles (@profiles.Count)
+            @L("Existing Profiles") (@profiles.Count)
         </h2>
 
         <button class="button-secondary"
                 disabled="@isBusy"
                 @onclick="LoadAsync">
-            Refresh
+            @L("Refresh")
         </button>
 
     </div>
@@ -180,7 +178,7 @@
     @if (profiles.Count == 0)
     {
         <div class="empty-state">
-            No search profiles available.
+            @L("No search profiles available.")
         </div>
     }
     else
@@ -192,11 +190,11 @@
                 <thead>
 
                     <tr>
-                        <th>Name</th>
-                        <th>Keywords</th>
-                        <th>Location</th>
-                        <th>Status</th>
-                        <th>Actions</th>
+                        <th>@L("Name")</th>
+                        <th>@L("Keywords")</th>
+                        <th>@L("Location")</th>
+                        <th>@L("Status")</th>
+                        <th>@L("Actions")</th>
                     </tr>
 
                 </thead>
@@ -220,7 +218,7 @@
                             </td>
 
                             <td>
-                                @(profile.Location ?? "Hungary")
+                                @(profile.Location ?? L("Hungary"))
                             </td>
 
                             <td>
@@ -228,8 +226,8 @@
                                 <span class="status-badge">
 
                                     @(profile.IsEnabled
-                                        ? "Enabled"
-                                        : "Disabled")
+                                        ? L("Enabled")
+                                        : L("Disabled"))
 
                                 </span>
 
@@ -247,14 +245,14 @@
                                             quota.RemainingCount == 0)"
                                             @onclick="() =>
                                                 SearchAsync(profile.Id)">
-Search Now
+@L("Search Now")
 </button>
 
                                     <button class="button-secondary"
                                             disabled="@isBusy"
                                             @onclick="() =>
                                                 EditProfile(profile)">
-Edit
+@L("Edit")
 </button>
 
                                     <button class="button-secondary"
@@ -263,8 +261,8 @@ Edit
                                                 ToggleProfileAsync(profile)">
 
                                                                                 @(profile.IsEnabled
-                                                                                    ? "Disable"
-                                                                                    : "Enable")
+                                                                                    ? L("Disable")
+                                                                                    : L("Enable"))
 
                                     </button>
 
@@ -290,10 +288,10 @@ Edit
 
         <div class="panel-header">
 
-            <h2>Last Search Result</h2>
+            <h2>@L("Last Search Result")</h2>
 
             <span class="@GetStatusClass(lastExecution.Status)">
-                @lastExecution.Status
+                @L(lastExecution.Status.ToString())
             </span>
 
         </div>
@@ -303,7 +301,7 @@ Edit
             <div class="stat-card">
 
                 <div class="stat-label">
-                    Retrieved
+                    @L("Retrieved")
                 </div>
 
                 <div class="stat-value">
@@ -315,7 +313,7 @@ Edit
             <div class="stat-card">
 
                 <div class="stat-label">
-                    New Jobs
+                    @L("New Jobs")
                 </div>
 
                 <div class="stat-value">
@@ -327,7 +325,7 @@ Edit
             <div class="stat-card">
 
                 <div class="stat-label">
-                    Duplicates
+                    @L("Duplicates")
                 </div>
 
                 <div class="stat-value">
@@ -352,7 +350,7 @@ Edit
 
         <a href="jobs"
            class="button-primary">
-            View Job Postings
+            @L("View Job Postings")
         </a>
 
     </section>
@@ -415,7 +413,7 @@ Edit
             ClearMessages();
 
             errorMessage =
-                "Profile name and keywords are required.";
+                L("Profile name and keywords are required.");
 
             return;
         }
@@ -441,7 +439,7 @@ Edit
                     request);
 
                 successMessage =
-                    "Search profile updated.";
+                    L("Search profile updated.");
             }
             else
             {
@@ -455,7 +453,7 @@ Edit
                 await Api.CreateProfileAsync(request);
 
                 successMessage =
-                    "Search profile created.";
+                    L("Search profile created.");
             }
 
             ResetForm();
@@ -506,7 +504,7 @@ Edit
             await RefreshDataAsync();
 
             successMessage =
-                "Search profile status updated.";
+                L("Search profile status updated.");
         });
     }
 
@@ -535,40 +533,35 @@ Edit
                     case SearchExecutionStatus.Completed:
 
                         successMessage =
-                            "Search completed successfully. " +
-                            $"{lastExecution.InsertedCount} new job(s), " +
-                            $"{lastExecution.DuplicateCount} duplicate(s).";
+                            T($"Search completed successfully. {lastExecution.InsertedCount} new job(s), {lastExecution.DuplicateCount} duplicate(s).", $"Sikeres keresés. Új hirdetések: {lastExecution.InsertedCount}, duplikációk: {lastExecution.DuplicateCount}.");
 
                         break;
 
                     case SearchExecutionStatus.PartiallyCompleted:
 
                         warningMessage =
-                            "Search partially completed. " +
-                            $"{lastExecution.InsertedCount} new job(s), " +
-                            $"{lastExecution.DuplicateCount} duplicate(s). " +
-                            "Some postings could not be imported.";
+                            T($"Search partially completed. {lastExecution.InsertedCount} new job(s), {lastExecution.DuplicateCount} duplicate(s). Some postings could not be imported.", $"Részben sikeres keresés. Új hirdetések: {lastExecution.InsertedCount}, duplikációk: {lastExecution.DuplicateCount}. Egyes hirdetések importálása sikertelen.");
 
                         break;
 
                     case SearchExecutionStatus.Cancelled:
 
                         warningMessage =
-                            "Search was cancelled.";
+                            L("Search was cancelled.");
 
                         break;
 
                     case SearchExecutionStatus.Failed:
 
                         errorMessage =
-                            "Search failed. Check Search History.";
+                            L("Search failed. Check Search History.");
 
                         break;
 
                     default:
 
                         warningMessage =
-                            $"Search status: {lastExecution.Status}.";
+                            T($"Search status: {lastExecution.Status}.", $"Keresési állapot: {L(lastExecution.Status.ToString())}.");
 
                         break;
                 }
@@ -605,14 +598,12 @@ Edit
                 System.Net.HttpStatusCode.TooManyRequests)
         {
             errorMessage =
-                "The daily Jooble API quota is exhausted.";
+                L("The daily Jooble API quota is exhausted.");
         }
         catch (Exception)
         {
             errorMessage =
-                "The operation failed. Check the API, " +
-                "database and Jooble configuration. " +
-                "Search failures may appear in Search History.";
+                T("The operation failed. Check the API, database and Jooble configuration. Search failures may appear in Search History.", "A művelet sikertelen. Ellenőrizd az API-t, az adatbázist és a Jooble beállításait. A keresési hibák az előzményekben jelenhetnek meg.");
         }
         finally
         {

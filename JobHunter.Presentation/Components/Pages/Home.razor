@@ -4,23 +4,23 @@
 @inject JobHunter.Presentation.Services.DashboardService Dashboard
 @inject JobHunter.Presentation.Services.ApplicationFilteringService ApplicationFiltering
 
-<PageTitle>Dashboard | JobHunter</PageTitle>
+<PageTitle>@L("Dashboard | JobHunter")</PageTitle>
 
 <div class="panel-header">
 
-    <h1>Dashboard</h1>
+    <h1>@L("Dashboard")</h1>
 
     <div class="action-group">
 
         <a class="button-primary"
            href="search-profiles">
-            Search Profiles
+            @L("Search Profiles")
         </a>
 
         <button class="button-secondary"
                 disabled="@isLoading"
                 @onclick="LoadAsync">
-            Refresh
+            @L("Refresh")
         </button>
 
     </div>
@@ -28,7 +28,7 @@
 </div>
 
 <p class="page-description">
-    Monitor your job search and application progress.
+    @L("Monitor your job search and application progress.")
 </p>
 
 @if (errorMessages.Count > 0)
@@ -44,98 +44,98 @@
 @if (isLoading)
 {
     <div class="alert-info">
-        Loading dashboard...
+        @L("Loading dashboard...")
     </div>
 }
 
 @if (statistics is not null)
 {
     <h2 class="dashboard-section-title">
-        Job Overview
+        @L("Job Overview")
     </h2>
 
     <div class="dashboard-stats-grid">
 
         <a href="jobs" class="dashboard-stat">
-            <span>Total Jobs</span>
+            <span>@L("Total Jobs")</span>
             <strong>@statistics.TotalJobs</strong>
         </a>
 
         <a href="jobs" class="dashboard-stat">
-            <span>Active Jobs</span>
+            <span>@L("Active Jobs")</span>
             <strong>@statistics.ActiveJobs</strong>
         </a>
 
         <a href="jobs" class="dashboard-stat dashboard-blue">
-            <span>Unread</span>
+            <span>@L("Unread")</span>
             <strong>@statistics.UnreadJobs</strong>
         </a>
 
         <a href="jobs" class="dashboard-stat">
-            <span>Viewed</span>
+            <span>@L("Viewed")</span>
             <strong>@statistics.ViewedJobs</strong>
         </a>
 
         <a href="jobs" class="dashboard-stat dashboard-amber">
-            <span>Saved</span>
+            <span>@L("Saved")</span>
             <strong>@statistics.SavedJobs</strong>
         </a>
 
         <a href="jobs" class="dashboard-stat">
-            <span>Archived</span>
+            <span>@L("Archived")</span>
             <strong>@statistics.ArchivedJobs</strong>
         </a>
 
         <a href="jobs" class="dashboard-stat">
-            <span>Ignored</span>
+            <span>@L("Ignored")</span>
             <strong>@statistics.IgnoredJobs</strong>
         </a>
 
     </div>
 
     <h2 class="dashboard-section-title">
-        Application Overview
+        @L("Application Overview")
     </h2>
 
     <div class="dashboard-stats-grid">
 
         <a href="applications" class="dashboard-stat">
-            <span>Tracked</span>
+            <span>@L("Tracked")</span>
             <strong>@statistics.TrackedApplications</strong>
         </a>
 
         <a href="applications" class="dashboard-stat dashboard-blue">
-            <span>Submitted</span>
+            <span>@L("Submitted")</span>
             <strong>@statistics.SubmittedApplications</strong>
         </a>
 
         <a href="applications" class="dashboard-stat">
-            <span>In Progress</span>
+            <span>@L("In Progress")</span>
             <strong>@statistics.ActiveApplications</strong>
         </a>
 
         <a href="applications" class="dashboard-stat dashboard-amber">
-            <span>Interview Stage</span>
+            <span>@L("Interview Stage")</span>
             <strong>@statistics.InterviewApplications</strong>
         </a>
 
         <a href="applications" class="dashboard-stat dashboard-red">
-            <span>Rejected</span>
+            <span>@L("Rejected")</span>
             <strong>@statistics.RejectedApplications</strong>
         </a>
 
         <a href="applications" class="dashboard-stat dashboard-green">
-            <span>Pending Offers</span>
+            <span>@L("Pending Offers")</span>
             <strong>@statistics.PendingOffers</strong>
         </a>
 
         <a href="applications" class="dashboard-stat dashboard-green">
-            <span>Accepted Offers</span>
+            <span>@L("Accepted Offers")</span>
             <strong>@statistics.AcceptedOffers</strong>
         </a>
 
         <a href="applications" class="dashboard-stat">
-            <span>No Response</span>
+            <span>@L("No Response")</span>
             <strong>@statistics.NoResponseApplications</strong>
         </a>
 
@@ -145,12 +145,12 @@
 
         <section class="panel">
 
-            <h2>Application Distribution</h2>
+            <h2>@L("Application Distribution")</h2>
 
             @if (statistics.TrackedApplications == 0)
             {
                 <div class="empty-state">
-                    No tracked applications.
+                    @L("No tracked applications.")
                 </div>
             }
             else
@@ -187,11 +187,11 @@
 
         <section class="panel">
 
-            <h2>Application Metrics</h2>
+            <h2>@L("Application Metrics")</h2>
 
             <div class="metric-row">
 
-                <span>Rejection Rate</span>
+                <span>@L("Rejection Rate")</span>
 
                 <strong>
                     @(statistics.RejectionRate.ToString("F1"))%
@@ -201,7 +201,7 @@
 
             <div class="metric-row">
 
-                <span>Accepted Offer Rate</span>
+                <span>@L("Accepted Offer Rate")</span>
 
                 <strong>
                     @(statistics.AcceptedOfferRate.ToString("F1"))%
@@ -211,7 +211,7 @@
 
             <div class="metric-row">
 
-                <span>Viewed Active Jobs</span>
+                <span>@L("Viewed Active Jobs")</span>
 
                 <strong>
                     @(statistics.ViewedPercentage.ToString("F1"))%
@@ -221,7 +221,7 @@
 
             <div class="metric-row">
 
-                <span>Withdrawn</span>
+                <span>@L("Withdrawn")</span>
 
                 <strong>
                     @statistics.WithdrawnApplications
@@ -231,7 +231,7 @@
 
             <div class="metric-row">
 
-                <span>Declined Offers</span>
+                <span>@L("Declined Offers")</span>
 
                 <strong>
                     @statistics.DeclinedOffers
@@ -240,7 +240,7 @@
             </div>
 
             <p class="text-muted">
-                Metrics reflect current application stages.
+                @L("Metrics reflect current application stages.")
             </p>
 
         </section>
@@ -254,11 +254,11 @@
 
         <div class="panel-header">
 
-            <h2>Jooble API Quota</h2>
+            <h2>@L("Jooble API Quota")</h2>
 
             <a href="search-profiles"
                class="button-secondary">
-                Manage
+                @L("Manage")
             </a>
 
         </div>
@@ -266,7 +266,7 @@
         @if (quota is null)
         {
             <p class="text-muted">
-                Quota information is unavailable.
+                @L("Quota information is unavailable.")
             </p>
         }
         else
@@ -278,7 +278,7 @@
                 </strong>
 
                 <span>
-                    @quota.RemainingCount requests remaining
+                    @quota.RemainingCount @L("requests remaining")
                 </span>
 
             </div>
@@ -293,7 +293,7 @@
 
             <div class="metric-row">
 
-                <span>Reset At</span>
+                <span>@L("Reset At")</span>
 
                 <strong>
                     @FormatDate(quota.ResetsAt)
@@ -304,7 +304,7 @@
             @if (quota.IsExhausted)
             {
                 <div class="alert-warning">
-                    Daily API quota exhausted.
+                    @L("Daily API quota exhausted.")
                 </div>
             }
         }
@@ -315,11 +315,11 @@
 
         <div class="panel-header">
 
-            <h2>Search Profiles</h2>
+            <h2>@L("Search Profiles")</h2>
 
             <a href="search-profiles"
                class="button-secondary">
-                Manage
+                @L("Manage")
             </a>
 
         </div>
@@ -327,14 +327,14 @@
         @if (!profilesLoaded)
         {
             <p class="text-muted">
-                Profile information is unavailable.
+                @L("Profile information is unavailable.")
             </p>
         }
         else
         {
             <div class="metric-row">
 
-                <span>Total Profiles</span>
+                <span>@L("Total Profiles")</span>
 
                 <strong>@profiles.Count</strong>
 
@@ -342,7 +342,7 @@
 
             <div class="metric-row">
 
-                <span>Enabled Profiles</span>
+                <span>@L("Enabled Profiles")</span>
 
                 <strong>
                     @profiles.Count(x => x.IsEnabled)
@@ -352,7 +352,7 @@
 
             <div class="metric-row">
 
-                <span>Disabled Profiles</span>
+                <span>@L("Disabled Profiles")</span>
 
                 <strong>
                     @profiles.Count(x => !x.IsEnabled)
@@ -361,7 +361,7 @@
             </div>
 
             <a href="search-history">
-                View search history
+                @L("View search history")
             </a>
         }
 
@@ -373,11 +373,11 @@
 
     <div class="panel-header">
 
-        <h2>Upcoming Interviews</h2>
+        <h2>@L("Upcoming Interviews")</h2>
 
         <a href="applications"
            class="button-secondary">
-            All Applications
+            @L("All Applications")
         </a>
 
     </div>
@@ -385,13 +385,13 @@
     @if (statistics is null)
     {
         <div class="empty-state">
-            Application information is unavailable.
+            @L("Application information is unavailable.")
         </div>
     }
     else if (upcomingInterviews.Count == 0)
     {
         <div class="empty-state">
-            No upcoming interviews scheduled.
+            @L("No upcoming interviews scheduled.")
         </div>
     }
     else
@@ -402,11 +402,11 @@
 
                 <thead>
                     <tr>
-                        <th>Position</th>
-                        <th>Company</th>
-                        <th>Interview Date</th>
-                        <th>Next Action</th>
-                        <th>Actions</th>
+                        <th>@L("Position")</th>
+                        <th>@L("Company")</th>
+                        <th>@L("Interview Date")</th>
+                        <th>@L("Next Action")</th>
+                        <th>@L("Actions")</th>
                     </tr>
                 </thead>
 
@@ -434,7 +434,7 @@
 
                                 <a class="button-secondary"
                                    href="@($"applications/job/{item.JobPostingId}")">
-                                    Manage
+                                    @L("Manage")
                                 </a>
 
                             </td>
@@ -454,11 +454,11 @@
 
     <div class="panel-header">
 
-        <h2>Recent Job Postings</h2>
+        <h2>@L("Recent Job Postings")</h2>
 
         <a href="jobs"
            class="button-secondary">
-            All Jobs
+            @L("All Jobs")
         </a>
 
     </div>
@@ -466,13 +466,13 @@
     @if (!jobsLoaded)
     {
         <div class="empty-state">
-            Job information is unavailable.
+            @L("Job information is unavailable.")
         </div>
     }
     else if (recentJobs.Count == 0)
     {
         <div class="empty-state">
-            No recent job postings.
+            @L("No recent job postings.")
         </div>
     }
     else
@@ -483,12 +483,12 @@
 
                 <thead>
                     <tr>
-                        <th>Position</th>
-                        <th>Company</th>
-                        <th>Location</th>
-                        <th>Viewing Status</th>
-                        <th>Saved</th>
-                        <th>Discovered</th>
+                        <th>@L("Position")</th>
+                        <th>@L("Company")</th>
+                        <th>@L("Location")</th>
+                        <th>@L("Viewing Status")</th>
+                        <th>@L("Saved")</th>
+                        <th>@L("Discovered")</th>
                     </tr>
                 </thead>
 
@@ -512,11 +512,11 @@
                             <td>@job.DisplayLocation</td>
 
                             <td>
-                                @(job.IsViewed ? "Viewed" : "Unread")
+                                @(job.IsViewed ? L("Viewed") : L("Unread"))
                             </td>
 
                             <td>
-                                @(job.IsSaved ? "Yes" : "No")
+                                @(job.IsSaved ? L("Yes") : L("No"))
                             </td>
 
                             <td>
@@ -620,7 +620,7 @@
         catch (Exception)
         {
             errorMessages.Add(
-                "Could not load complete job and application statistics.");
+                L("Could not load complete job and application statistics."));
         }
     }
 
@@ -635,7 +635,7 @@
         catch (Exception)
         {
             errorMessages.Add(
-                "Could not load search profiles.");
+                L("Could not load search profiles."));
         }
     }
 
@@ -648,7 +648,7 @@
         catch (Exception)
         {
             errorMessages.Add(
-                "Could not load Jooble quota information.");
+                L("Could not load Jooble quota information."));
         }
     }
 

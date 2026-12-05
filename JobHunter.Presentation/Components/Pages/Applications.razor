@@ -3,28 +3,28 @@
 @inject JobHunterApiClient Api
 @inject JobHunter.Presentation.Services.ApplicationFilteringService Filtering
 
-<PageTitle>Applications | JobHunter</PageTitle>
+<PageTitle>@L("Applications | JobHunter")</PageTitle>
 
 <div class="panel-header">
-    <h1>Applications</h1>
+    <h1>@L("Applications")</h1>
 
     <div class="action-group">
 
         <a href="applications/manage"
            class="button-primary">
-            Manage Applications
+            @L("Manage Applications")
         </a>
 
         <a href="jobs"
            class="button-secondary">
-            Job Postings
+            @L("Job Postings")
         </a>
 
     </div>
 </div>
 
 <p class="page-description">
-    Monitor and organize your application pipeline.
+    @L("Monitor and organize your application pipeline.")
 </p>
 
 @if (errorMessage is not null)
@@ -37,33 +37,33 @@
 @if (isBusy)
 {
     <div class="alert-info">
-        Processing request...
+        @L("Processing request...")
     </div>
 }
 
 <div class="stats-grid">
 
     <div class="stat-card">
-        <div class="stat-label">Tracked</div>
+        <div class="stat-label">@L("Tracked")</div>
         <div class="stat-value">@rows.Count</div>
     </div>
 
     <div class="stat-card">
-        <div class="stat-label">Active</div>
+        <div class="stat-label">@L("Active")</div>
         <div class="stat-value">
             @rows.Count(x => IsActive(x.Stage))
         </div>
     </div>
 
     <div class="stat-card">
-        <div class="stat-label">Interviews</div>
+        <div class="stat-label">@L("Interviews")</div>
         <div class="stat-value">
             @rows.Count(x => IsInterview(x.Stage))
         </div>
     </div>
 
     <div class="stat-card">
-        <div class="stat-label">Offers</div>
+        <div class="stat-label">@L("Offers")</div>
         <div class="stat-value">
             @rows.Count(x => x.Stage ==
                 ApplicationStage.OfferReceived)
@@ -71,7 +71,7 @@
     </div>
 
     <div class="stat-card">
-        <div class="stat-label">Rejected</div>
+        <div class="stat-label">@L("Rejected")</div>
         <div class="stat-value">
             @rows.Count(x => IsRejected(x.Stage))
         </div>
@@ -83,7 +83,7 @@
 
     <div class="panel-header">
 
-        <h2>Filters</h2>
+        <h2>@L("Filters")</h2>
 
         <div class="action-group">
 
@@ -91,20 +91,20 @@
                     @onclick="ToggleAdvancedFilters">
 
                 @(showAdvancedFilters
-                    ? "Hide Advanced"
-                    : "Advanced Filters")
+                    ? L("Hide Advanced")
+                    : L("Advanced Filters"))
 
             </button>
 
             <button class="button-secondary"
                     @onclick="ResetFilters">
-                Reset
+                @L("Reset")
             </button>
 
             <button class="button-secondary"
                     disabled="@isBusy"
                     @onclick="LoadAsync">
-                Refresh
+                @L("Refresh")
             </button>
 
         </div>
@@ -112,9 +112,9 @@
 
     <div class="form-group">
 
-        <label>Global Search</label>
+        <label>@L("Global Search")</label>
 
-        <input placeholder="Position, company, notes..."
+        <input placeholder="@(L("Position, company, notes..."))"
                @bind="filter.SearchText"
                @bind:event="oninput" />
 
@@ -123,27 +123,27 @@
     <div class="application-filter-grid">
 
         <div class="form-group">
-            <label>Position</label>
+            <label>@L("Position")</label>
 
             <input @bind="filter.Title"
                    @bind:event="oninput"
-                   placeholder="Filter position..." />
+                   placeholder="@(L("Filter position..."))" />
         </div>
 
         <div class="form-group">
-            <label>Company</label>
+            <label>@L("Company")</label>
 
             <input @bind="filter.Company"
                    @bind:event="oninput"
-                   placeholder="Filter company..." />
+                   placeholder="@(L("Filter company..."))" />
         </div>
 
         <div class="form-group">
-            <label>Application Stage</label>
+            <label>@L("Application Stage")</label>
 
             <select @bind="filter.Stage">
 
-                <option value="">All stages</option>
+                <option value="">@L("All stages")</option>
 
                 @foreach (var stage in
                     Enum.GetValues<ApplicationStage>())
@@ -157,31 +157,31 @@
         </div>
 
         <div class="form-group">
-            <label>Saved Status</label>
+            <label>@L("Saved Status")</label>
 
             <select @bind="filter.SavedStatus">
 
                 <option value="@SavedFilter.All">
-                    All
+                    @L("All")
                 </option>
 
                 <option value="@SavedFilter.Saved">
-                    Saved
+                    @L("Saved")
                 </option>
 
                 <option value="@SavedFilter.NotSaved">
-                    Not saved
+                    @L("Not saved")
                 </option>
 
             </select>
         </div>
 
         <div class="form-group">
-            <label>Next Action</label>
+            <label>@L("Next Action")</label>
 
             <input @bind="filter.NextAction"
                    @bind:event="oninput"
-                   placeholder="Filter next action..." />
+                   placeholder="@(L("Filter next action..."))" />
         </div>
     </div>
 
@@ -189,33 +189,33 @@
     {
         <div class="advanced-filters">
 
-            <h3>Date Filters</h3>
+            <h3>@L("Date Filters")</h3>
 
             <div class="application-filter-grid">
 
                 <div class="form-group">
-                    <label>Applied From</label>
+                    <label>@L("Applied From")</label>
 
                     <input type="date"
                            @bind="filter.AppliedFrom" />
                 </div>
 
                 <div class="form-group">
-                    <label>Applied To</label>
+                    <label>@L("Applied To")</label>
 
                     <input type="date"
                            @bind="filter.AppliedTo" />
                 </div>
 
                 <div class="form-group">
-                    <label>Interview From</label>
+                    <label>@L("Interview From")</label>
 
                     <input type="date"
                            @bind="filter.InterviewFrom" />
                 </div>
 
                 <div class="form-group">
-                    <label>Interview To</label>
+                    <label>@L("Interview To")</label>
 
                     <input type="date"
                            @bind="filter.InterviewTo" />
@@ -228,25 +228,25 @@
                 <label class="checkbox-label">
                     <input type="checkbox"
                            @bind="filter.UnknownCompanyOnly" />
-                    Unknown company
+                    @L("Unknown company")
                 </label>
 
                 <label class="checkbox-label">
                     <input type="checkbox"
                            @bind="filter.UnknownAppliedDateOnly" />
-                    Unknown applied date
+                    @L("Unknown applied date")
                 </label>
 
                 <label class="checkbox-label">
                     <input type="checkbox"
                            @bind="filter.UnknownInterviewDateOnly" />
-                    Unknown interview date
+                    @L("Unknown interview date")
                 </label>
 
                 <label class="checkbox-label">
                     <input type="checkbox"
                            @bind="filter.EmptyNextActionOnly" />
-                    No next action
+                    @L("No next action")
                 </label>
 
             </div>
@@ -271,10 +271,10 @@
     <div class="panel-header">
 
         <div>
-            <h2>Applications (@filteredRows.Count)</h2>
+            <h2>@L("Applications") (@filteredRows.Count)</h2>
 
             <span class="text-muted">
-                @filteredRows.Count of @rows.Count tracked applications
+                @T($"{filteredRows.Count} of {rows.Count} tracked applications", $"{rows.Count} követett jelentkezésből {filteredRows.Count} találat")
             </span>
         </div>
 
@@ -284,14 +284,14 @@
                     ? "button-secondary"
                     : "button-primary")"
                     @onclick="() => isKanban = false">
-                Table
+                @L("Table")
             </button>
 
             <button class="@(isKanban
                     ? "button-primary"
                     : "button-secondary")"
                     @onclick="() => isKanban = true">
-                Kanban
+                @L("Kanban")
             </button>
 
         </div>
@@ -300,7 +300,7 @@
     @if (filteredRows.Count == 0)
     {
         <div class="empty-state">
-            No matching applications found.
+            @L("No matching applications found.")
         </div>
     }
     else if (isKanban)
@@ -317,7 +317,7 @@
 
                     <div class="kanban-heading @column.CssClass">
 
-                        <strong>@column.Title</strong>
+                        <strong>@L(column.Title.ToString())</strong>
 
                         <span class="kanban-count">
                             @columnRows.Count
@@ -330,7 +330,7 @@
                         @if (columnRows.Count == 0)
                         {
                             <div class="kanban-empty">
-                                No applications
+                                @L("No applications")
                             </div>
                         }
 
@@ -376,7 +376,7 @@
                                 {
                                     <div class="kanban-next-action">
 
-                                        <strong>Next action</strong>
+                                        <strong>@L("Next action")</strong>
 
                                         <div>@row.NextAction</div>
 
@@ -398,7 +398,7 @@
 
                                     <a class="button-secondary"
                                        href="@($"applications/job/{row.JobPostingId}")">
-                                        Manage
+                                        @L("Manage")
                                     </a>
 
                                 </div>
@@ -425,7 +425,7 @@
                                         @onclick="() =>
                                             filter.ToggleSort(column.Column)">
 
-@column.Label
+@L(column.Label.ToString())
 
 <span class="sort-indicator">
                                         @filter.GetSortIndicator(
@@ -437,8 +437,8 @@
                             </th>
                         }
 
-                        <th>Next Action</th>
-                        <th>Actions</th>
+                        
+                        <th>@L("Actions")</th>
                     </tr>
                 </thead>
 
@@ -456,14 +456,14 @@
                                 @if (row.Job.IsArchived)
                                 {
                                     <div class="text-muted">
-                                        Archived posting
+                                        @L("Archived posting")
                                     </div>
                                 }
 
                                 @if (row.Job.IsIgnored)
                                 {
                                     <div class="text-muted">
-                                        Ignored posting
+                                        @L("Ignored posting")
                                     </div>
                                 }
                             </td>
@@ -488,7 +488,7 @@
                                         @onclick="() =>
                                             ToggleSavedAsync(row)">
 
-@(row.IsSaved ? "★ Saved" : "☆ Save")
+@(row.IsSaved ? L("★ Saved") : L("☆ Save"))
 
 </button>
 
@@ -513,12 +513,12 @@
 
                                     <a class="button-secondary"
                                        href="@($"applications/job/{row.JobPostingId}")">
-                                        Manage
+                                        @L("Manage")
                                     </a>
 
                                     <a class="button-secondary"
                                        href="@($"jobs/{row.JobPostingId}")">
-                                        Details
+                                        @L("Details")
                                     </a>
 
                                 </div>
@@ -696,8 +696,7 @@
         catch (Exception)
         {
             errorMessage =
-                "Could not load or update applications. " +
-                "Check the API connection and refresh.";
+                L("Could not load or update applications. Check the API connection and refresh.");
         }
         finally
         {

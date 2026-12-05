@@ -1,4 +1,4 @@
-﻿
+﻿using static JobHunter.Presentation.Localization.UiText;
 namespace JobHunter.Presentation.Models;
 
 public enum ApplicationStatus
@@ -69,12 +69,12 @@ public sealed record JobModel(
 {
     public string DisplayCompany =>
         string.IsNullOrWhiteSpace(Company)
-            ? "Unknown company"
+            ? L("Unknown company")
             : Company;
 
     public string DisplayLocation =>
         string.IsNullOrWhiteSpace(Location)
-            ? "Unknown location"
+            ? L("Unknown location")
             : Location;
 
     public ApplicationStatus DisplayStatus =>

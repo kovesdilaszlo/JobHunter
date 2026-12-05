@@ -1,4 +1,5 @@
-﻿namespace JobHunter.Presentation.Models;
+﻿using static JobHunter.Presentation.Localization.UiText;
+namespace JobHunter.Presentation.Models;
 
 public sealed class ApplicationFilterModel
 {
@@ -70,29 +71,27 @@ public sealed class ApplicationFilterModel
             AppliedTo.HasValue &&
             AppliedFrom.Value > AppliedTo.Value)
         {
-            return "Applied date range is invalid.";
+            return L("Applied date range is invalid.");
         }
 
         if (InterviewFrom.HasValue &&
             InterviewTo.HasValue &&
             InterviewFrom.Value > InterviewTo.Value)
         {
-            return "Interview date range is invalid.";
+            return L("Interview date range is invalid.");
         }
 
         if (UnknownAppliedDateOnly &&
             (AppliedFrom.HasValue || AppliedTo.HasValue))
         {
-            return "Unknown applied date cannot be combined " +
-                   "with an applied date range.";
+            return L("Unknown applied date cannot be combined with an applied date range.");
         }
 
         if (UnknownInterviewDateOnly &&
             (InterviewFrom.HasValue ||
              InterviewTo.HasValue))
         {
-            return "Unknown interview date cannot be combined " +
-                   "with an interview date range.";
+            return L("Unknown interview date cannot be combined with an interview date range.");
         }
 
         return null;

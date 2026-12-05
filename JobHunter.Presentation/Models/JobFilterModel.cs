@@ -1,4 +1,5 @@
-﻿namespace JobHunter.Presentation.Models;
+﻿using static JobHunter.Presentation.Localization.UiText;
+namespace JobHunter.Presentation.Models;
 
 public sealed class JobFilterModel
 {
@@ -88,22 +89,21 @@ public sealed class JobFilterModel
             DiscoveredTo.HasValue &&
             DiscoveredFrom.Value > DiscoveredTo.Value)
         {
-            return "Discovered date range is invalid.";
+            return L("Discovered date range is invalid.");
         }
 
         if (LastViewedFrom.HasValue &&
             LastViewedTo.HasValue &&
             LastViewedFrom.Value > LastViewedTo.Value)
         {
-            return "Last viewed date range is invalid.";
+            return L("Last viewed date range is invalid.");
         }
 
         if (NeverViewedOnly &&
             (LastViewedFrom.HasValue ||
              LastViewedTo.HasValue))
         {
-            return "Never viewed cannot be combined " +
-                   "with a last viewed date range.";
+            return L("Never viewed cannot be combined with a last viewed date range.");
         }
 
         return null;

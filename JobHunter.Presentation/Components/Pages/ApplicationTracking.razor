@@ -3,12 +3,12 @@
 @rendermode InteractiveServer
 @inject JobHunterApiClient Api
 
-<PageTitle>Applications | JobHunter</PageTitle>
+<PageTitle>@L("Applications | JobHunter")</PageTitle>
 
-<h1>Applications</h1>
+<h1>@L("Applications")</h1>
 
 <p class="page-description">
-    Track your applications, interviews and responses.
+    @L("Track your applications, interviews and responses.")
 </p>
 
 @if (errorMessage is not null)
@@ -28,10 +28,10 @@
 <section class="panel">
 
     <div class="panel-header">
-        <h2>Select Job Posting</h2>
+        <h2>@L("Select Job Posting")</h2>
 
         <a href="jobs" class="button-secondary">
-            Back to Jobs
+            @L("Back to Jobs")
         </a>
     </div>
 
@@ -39,7 +39,7 @@
             disabled="@isBusy"
             @onchange="SelectJobAsync">
 
-        <option value="">Select a job...</option>
+        <option value="">@L("Select a job...")</option>
 
         @foreach (var job in jobs)
         {
@@ -75,7 +75,7 @@
         <div class="form-grid">
 
             <div class="form-group">
-                <label>Application Stage</label>
+                <label>@L("Application Stage")</label>
 
                 <select @bind="selectedStage"
                         disabled="@isBusy">
@@ -91,7 +91,7 @@
             </div>
 
             <div class="form-group">
-                <label>Actual Event Date (optional)</label>
+                <label>@L("Actual Event Date (optional)")</label>
 
                 <input type="datetime-local"
                        @bind="eventDate"
@@ -101,7 +101,7 @@
         </div>
 
         <div class="form-group">
-            <label>Status change note</label>
+            <label>@L("Status change note")</label>
 
             <textarea rows="3"
                       maxlength="2000"
@@ -117,8 +117,8 @@
                     @onclick="SaveStageAsync">
 
                 @(application is null
-                    ? "Start Tracking"
-                    : "Update Stage")
+                    ? L("Start Tracking")
+                    : L("Update Stage"))
 
             </button>
 
@@ -131,12 +131,12 @@
 {
     <section class="panel">
 
-        <h2>Application Details</h2>
+        <h2>@L("Application Details")</h2>
 
         <div class="form-grid">
 
             <div class="form-group">
-                <label>Contact Name</label>
+                <label>@L("Contact Name")</label>
 
                 <input @bind="contactName"
                        maxlength="200"
@@ -144,7 +144,7 @@
             </div>
 
             <div class="form-group">
-                <label>Contact Email</label>
+                <label>@L("Contact Email")</label>
 
                 <input type="email"
                        @bind="contactEmail"
@@ -153,7 +153,7 @@
             </div>
 
             <div class="form-group">
-                <label>Next Action</label>
+                <label>@L("Next Action")</label>
 
                 <input @bind="nextAction"
                        maxlength="1000"
@@ -164,7 +164,7 @@
 
         <div class="form-group">
 
-            <label>Notes</label>
+            <label>@L("Notes")</label>
 
             <textarea rows="5"
                       maxlength="10000"
@@ -178,7 +178,7 @@
             <button class="button-primary"
                     disabled="@isBusy"
                     @onclick="SaveDetailsAsync">
-                Save Details
+                @L("Save Details")
             </button>
         </div>
 
@@ -186,33 +186,33 @@
 
     <section class="panel">
 
-        <h2>Application Dates</h2>
+        <h2>@L("Application Dates")</h2>
 
         <div class="form-grid">
 
             <div class="form-group">
-                <label>Applied At</label>
+                <label>@L("Applied At")</label>
                 <input type="datetime-local"
                        @bind="appliedAt"
                        disabled="@isBusy" />
             </div>
 
             <div class="form-group">
-                <label>Response Received</label>
+                <label>@L("Response Received")</label>
                 <input type="datetime-local"
                        @bind="responseAt"
                        disabled="@isBusy" />
             </div>
 
             <div class="form-group">
-                <label>Interview Scheduled</label>
+                <label>@L("Interview Scheduled")</label>
                 <input type="datetime-local"
                        @bind="interviewScheduledAt"
                        disabled="@isBusy" />
             </div>
 
             <div class="form-group">
-                <label>Interview Completed</label>
+                <label>@L("Interview Completed")</label>
                 <input type="datetime-local"
                        @bind="interviewCompletedAt"
                        disabled="@isBusy" />
@@ -223,19 +223,19 @@
         <button class="button-primary"
                 disabled="@isBusy"
                 @onclick="SaveDatesAsync">
-            Save Dates
+            @L("Save Dates")
         </button>
 
     </section>
 
     <section class="panel">
 
-        <h2>Application History (@history.Count)</h2>
+        <h2>@L("Application History") (@history.Count)</h2>
 
         @if (history.Count == 0)
         {
             <div class="empty-state">
-                No recorded stage changes.
+                @L("No recorded stage changes.")
             </div>
         }
         else
@@ -270,11 +270,11 @@
                             </div>
 
                             <div class="text-muted">
-                                Recorded: @FormatDate(item.ChangedAt)
+                                @T("Recorded:", "Rögzítve:") @FormatDate(item.ChangedAt)
                             </div>
 
                             <div class="text-muted">
-                                Event: @FormatDate(item.EventAt)
+                                @T("Event:", "Esemény:") @FormatDate(item.EventAt)
                             </div>
 
                             @if (!string.IsNullOrWhiteSpace(item.Note))
@@ -299,12 +299,12 @@
 
     <div class="panel-header">
 
-        <h2>Tracked Applications (@applications.Count)</h2>
+        <h2>@L("Tracked Applications") (@applications.Count)</h2>
 
         <button class="button-secondary"
                 @onclick="RefreshAsync"
                 disabled="@isBusy">
-            Refresh
+            @L("Refresh")
         </button>
 
     </div>
@@ -312,7 +312,7 @@
     @if (applications.Count == 0)
     {
         <div class="empty-state">
-            No tracked applications.
+            @L("No tracked applications.")
         </div>
     }
     else
@@ -323,12 +323,12 @@
 
                 <thead>
                     <tr>
-                        <th>Position</th>
-                        <th>Company</th>
-                        <th>Stage</th>
-                        <th>Applied At</th>
-                        <th>Next Action</th>
-                        <th>Actions</th>
+                        <th>@L("Position")</th>
+                        <th>@L("Company")</th>
+                        <th>@L("Stage")</th>
+                        <th>@L("Applied At")</th>
+                        <th>@L("Next Action")</th>
+                        <th>@L("Actions")</th>
                     </tr>
                 </thead>
 
@@ -342,11 +342,11 @@
                         <tr @key="item.Id">
 
                             <td>
-                                @(job?.Title ?? "Unknown job")
+                                @(job?.Title ?? L("Unknown job"))
                             </td>
 
                             <td>
-                                @(job?.DisplayCompany ?? "Unknown company")
+                                @(job?.DisplayCompany ?? L("Unknown company"))
                             </td>
 
                             <td>
@@ -366,7 +366,7 @@
                                         @onclick="() =>
                                             LoadSelectedAsync(
                                                 item.JobPostingId)">
-Manage
+@L("Manage")
 </button>
                             </td>
 
@@ -574,7 +574,7 @@ Manage
 
             await LoadApplicationCoreAsync();
 
-            successMessage = "Application stage saved.";
+            successMessage = L("Application stage saved.");
         });
     }
 
@@ -597,7 +597,7 @@ Manage
 
             await LoadApplicationCoreAsync();
 
-            successMessage = "Application details saved.";
+            successMessage = L("Application details saved.");
         });
     }
 
@@ -620,7 +620,7 @@ Manage
 
             await LoadApplicationCoreAsync();
 
-            successMessage = "Application dates saved.";
+            successMessage = L("Application dates saved.");
         });
     }
 
@@ -641,26 +641,26 @@ Manage
         catch (ArgumentException)
         {
             errorMessage =
-                "Invalid date or input. Check your values.";
+                L("Invalid date or input. Check your values.");
         }
         catch (HttpRequestException exception)
             when (exception.StatusCode ==
                 System.Net.HttpStatusCode.Conflict)
         {
             errorMessage =
-                "An application already exists. Refresh the page.";
+                L("An application already exists. Refresh the page.");
         }
         catch (HttpRequestException exception)
             when (exception.StatusCode ==
                 System.Net.HttpStatusCode.BadRequest)
         {
             errorMessage =
-                "Invalid application data. Check your dates and inputs.";
+                L("Invalid application data. Check your dates and inputs.");
         }
         catch (Exception)
         {
             errorMessage =
-                "The operation could not be completed. Refresh and check the API.";
+                L("The operation could not be completed. Refresh and check the API.");
         }
         finally
         {
@@ -692,7 +692,7 @@ Manage
             TimeZoneInfo.Local.IsAmbiguousTime(local))
         {
             throw new ArgumentException(
-                "The local date is invalid or ambiguous.");
+                L("The local date is invalid or ambiguous."));
         }
 
         return new DateTimeOffset(

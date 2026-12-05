@@ -1,4 +1,4 @@
-﻿
+﻿using static JobHunter.Presentation.Localization.UiText;
 namespace JobHunter.Presentation.Models;
 
 public enum ApplicationStage
@@ -73,23 +73,23 @@ public static class ApplicationStageDisplay
     {
         return stage switch
         {
-            ApplicationStage.NotApplied => "Not applied",
-            ApplicationStage.Applied => "Applied",
-            ApplicationStage.ResponseReceived => "Response received",
-            ApplicationStage.Screening => "Screening",
-            ApplicationStage.InterviewScheduled => "Interview scheduled",
-            ApplicationStage.InterviewCompleted => "Interview completed",
-            ApplicationStage.TechnicalAssessment => "Technical assessment",
-            ApplicationStage.RejectedBeforeInterview => "Rejected before interview",
-            ApplicationStage.RejectedAfterInterview => "Rejected after interview",
-            ApplicationStage.OfferReceived => "Offer received",
-            ApplicationStage.OfferAccepted => "Offer accepted",
-            ApplicationStage.OfferDeclined => "Offer declined",
-            ApplicationStage.Withdrawn => "Withdrawn",
-            ApplicationStage.NoResponse => "No response",
-            ApplicationStage.RejectedUnknown => "Rejected (unspecified)",
-            ApplicationStage.InterviewUnknown => "Interview (unspecified)",
-            _ => "Unknown"
+            ApplicationStage.NotApplied => L("Not applied"),
+            ApplicationStage.Applied => L("Applied"),
+            ApplicationStage.ResponseReceived => L("Response received"),
+            ApplicationStage.Screening => L("Screening"),
+            ApplicationStage.InterviewScheduled => L("Interview scheduled"),
+            ApplicationStage.InterviewCompleted => L("Interview completed"),
+            ApplicationStage.TechnicalAssessment => L("Technical assessment"),
+            ApplicationStage.RejectedBeforeInterview => L("Rejected before interview"),
+            ApplicationStage.RejectedAfterInterview => L("Rejected after interview"),
+            ApplicationStage.OfferReceived => L("Offer received"),
+            ApplicationStage.OfferAccepted => L("Offer accepted"),
+            ApplicationStage.OfferDeclined => L("Offer declined"),
+            ApplicationStage.Withdrawn => L("Withdrawn"),
+            ApplicationStage.NoResponse => L("No response"),
+            ApplicationStage.RejectedUnknown => L("Rejected (unspecified)"),
+            ApplicationStage.InterviewUnknown => L("Interview (unspecified)"),
+            _ => L("Unknown")
         };
     }
 

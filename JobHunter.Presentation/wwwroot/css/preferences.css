@@ -359,3 +359,9 @@ input:not([type="checkbox"]):not([type="radio"]),
         background: #64748b;
         border-color: #1e293b;
     }
+
+/* Keep preference controls compact, including when scoped styles are unavailable. */
+.navigation-settings .preferences-row { display:flex; align-items:center; gap:8px; width:100%; }
+.navigation-settings .preferences-row .theme-toggle { display:inline-flex; align-items:center; justify-content:center; flex:0 0 36px; width:36px; min-width:36px; max-width:36px; height:36px; min-height:36px; max-height:36px; padding:0; overflow:hidden; }
+.navigation-settings .theme-symbol { display:block; font-size:21px; line-height:22px; width:22px; height:22px; text-align:center; }
+.sidebar-state:checked ~ .sidebar .preferences-row { flex-direction:column; }

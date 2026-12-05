@@ -1,5 +1,4 @@
-﻿
-using JobHunter.Application.Interfaces;
+﻿using JobHunter.Application.Interfaces;
 using JobHunter.Infrastructure.Persistence;
 using JobHunter.Infrastructure.Providers.Jooble;
 using JobHunter.Infrastructure.Repositories;
@@ -17,22 +16,25 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // Database
+        // Database configuration
 
         var connectionString =
             configuration.GetConnectionString("JobHunterDb")
             ?? throw new InvalidOperationException(
                 "Connection string 'JobHunterDb' is missing.");
 
-        services.AddDbContext<JobHunterDbContext>(
-            options =>
-                options.UseSqlServer(connectionString));
+        services.AddDbContext<JobHunterDbContext>(options =>
+            options.UseSqlServer(connectionString));
 
-        // Repositories
+        // Repository registrations
 
         services.AddScoped<
             IJobRepository,
             JobRepository>();
+
+        services.AddScoped<
+            IJobApplicationRepository,
+            JobApplicationRepository>();
 
         services.AddScoped<
             IJobSearchProfileRepository,
@@ -53,11 +55,11 @@ public static class DependencyInjection
             configuration.GetSection(
                 JoobleOptions.SectionName));
 
-        // API quota management
-
         services.Configure<JoobleQuotaOptions>(
             configuration.GetSection(
                 JoobleQuotaOptions.SectionName));
+
+        // API quota management
 
         services.AddSingleton<
             IApiQuotaService,
@@ -83,19 +85,17 @@ public static class DependencyInjection
                         options.TimeoutSeconds);
             })
             .AddHttpMessageHandler<JoobleQuotaHandler>()
-            .ConfigurePrimaryHttpMessageHandler(
-                () => new HttpClientHandler
+            .ConfigurePrimaryHttpMessageHandler(() =>
+                new HttpClientHandler
                 {
                     AllowAutoRedirect = false
                 })
             .RemoveAllLoggers();
 
-        // Job providers
+        // External job providers
 
-        services.AddScoped<IJobProvider>(
-            serviceProvider =>
-                serviceProvider.GetRequiredService<
-                    JoobleJobProvider>());
+        services.AddScoped<IJobProvider>(provider =>
+            provider.GetRequiredService<JoobleJobProvider>());
 
         return services;
     }

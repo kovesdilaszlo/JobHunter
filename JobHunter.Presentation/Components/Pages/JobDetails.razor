@@ -2,13 +2,13 @@
 @rendermode @(new Microsoft.AspNetCore.Components.Web.InteractiveServerRenderMode(prerender: false))
 @inject JobHunterApiClient Api
 
-<PageTitle>Job Details | JobHunter</PageTitle>
+<PageTitle>@L("Job Details | JobHunter")</PageTitle>
 
 <div class="panel-header">
-    <h1>Job Details</h1>
+    <h1>@L("Job Details")</h1>
 
     <a href="jobs" class="button-secondary">
-        Back to Job Postings
+        @L("Back to Job Postings")
     </a>
 </div>
 
@@ -29,7 +29,7 @@
 @if (isLoading)
 {
     <section class="panel">
-        Loading job details...
+        @L("Loading job details...")
     </section>
 }
 else if (job is null)
@@ -37,12 +37,12 @@ else if (job is null)
     <section class="panel empty-state">
         @if (errorMessage is null)
         {
-            <p>Job posting not found.</p>
+            <p>@T("Job posting not found.", "Az álláshirdetés nem található.")</p>
         }
 
         <button class="button-secondary"
                 @onclick="RefreshAsync">
-            Retry
+            @L("Retry")
         </button>
     </section>
 }
@@ -75,28 +75,28 @@ else
                   ? "status-pending"
                   : "status-applied")">
 
-                @(job.IsViewed ? "Viewed" : "Unread")
+                @(job.IsViewed ? L("Viewed") : L("Unread"))
 
             </span>
 
             @if (job.IsSaved)
             {
                 <span class="status-badge status-saved">
-                    Saved
+                    @L("Saved")
                 </span>
             }
 
             @if (job.IsIgnored)
             {
                 <span class="status-badge status-interview">
-                    Ignored
+                    @L("Ignored")
                 </span>
             }
 
             @if (job.IsArchived)
             {
                 <span class="status-badge">
-                    Archived
+                    @L("Archived")
                 </span>
             }
 
@@ -105,42 +105,42 @@ else
         <div class="details-grid">
 
             <div class="detail-field">
-                <label>Company</label>
+                <label>@L("Company")</label>
                 <strong>@job.DisplayCompany</strong>
             </div>
 
             <div class="detail-field">
-                <label>Location</label>
+                <label>@L("Location")</label>
                 <strong>@job.DisplayLocation</strong>
             </div>
 
             <div class="detail-field">
-                <label>Work Arrangement</label>
-                <strong>@job.WorkArrangement</strong>
+                <label>@L("Work Arrangement")</label>
+                <strong>@L(job.WorkArrangement.ToString())</strong>
             </div>
 
             <div class="detail-field">
-                <label>Discovered At</label>
+                <label>@L("Discovered At")</label>
                 <strong>@FormatDate(job.DiscoveredAt)</strong>
             </div>
 
             <div class="detail-field">
-                <label>First Viewed</label>
+                <label>@L("First Viewed")</label>
                 <strong>@FormatDate(job.FirstViewedAt)</strong>
             </div>
 
             <div class="detail-field">
-                <label>Last Viewed</label>
+                <label>@L("Last Viewed")</label>
                 <strong>@FormatDate(job.LastViewedAt)</strong>
             </div>
 
             <div class="detail-field">
-                <label>Saved</label>
-                <strong>@(job.IsSaved ? "Yes" : "No")</strong>
+                <label>@L("Saved")</label>
+                <strong>@(job.IsSaved ? L("Yes") : L("No"))</strong>
             </div>
 
             <div class="detail-field">
-                <label>Application Stage</label>
+                <label>@L("Application Stage")</label>
                 <strong>
                     @ApplicationStageDisplay.GetLabel(CurrentStage)
                 </strong>
@@ -153,14 +153,14 @@ else
             <button class="button-primary"
                     disabled="@(isBusy || isEditing)"
                     @onclick="BeginEdit">
-                Edit Job
+                @L("Edit Job")
             </button>
 
             <button class="button-secondary"
                     disabled="@(isBusy || isEditing)"
                     @onclick="ToggleSavedAsync">
 
-                @(job.IsSaved ? "Unsave" : "Save")
+                @(job.IsSaved ? L("Unsave") : L("Save"))
 
             </button>
 
@@ -169,8 +169,8 @@ else
                     @onclick="ToggleViewedAsync">
 
                 @(job.IsViewed
-                    ? "Mark unread"
-                    : "Mark viewed")
+                    ? L("Mark unread")
+                    : L("Mark viewed"))
 
             </button>
 
@@ -178,7 +178,7 @@ else
                     disabled="@(isBusy || isEditing)"
                     @onclick="ToggleIgnoredAsync">
 
-                @(job.IsIgnored ? "Unignore" : "Ignore")
+                @(job.IsIgnored ? L("Unignore") : L("Ignore"))
 
             </button>
 
@@ -188,14 +188,14 @@ else
                     disabled="@(isBusy || isEditing)"
                     @onclick="ToggleArchivedAsync">
 
-                @(job.IsArchived ? "Restore" : "Archive")
+                @(job.IsArchived ? L("Restore") : L("Archive"))
 
             </button>
 
             <button class="button-secondary"
                     disabled="@(isBusy || isEditing)"
                     @onclick="RefreshAsync">
-                Refresh
+                @L("Refresh")
             </button>
 
         </div>
@@ -206,33 +206,33 @@ else
     {
         <section class="panel">
 
-            <h2>Edit Job Details</h2>
+            <h2>@L("Edit Job Details")</h2>
 
             <div class="form-grid">
 
                 <div class="form-group">
-                    <label>Position *</label>
+                    <label>@L("Position *")</label>
                     <input @bind="editTitle"
                            maxlength="300"
                            disabled="@isBusy" />
                 </div>
 
                 <div class="form-group">
-                    <label>Company</label>
+                    <label>@L("Company")</label>
                     <input @bind="editCompany"
                            maxlength="200"
                            disabled="@isBusy" />
                 </div>
 
                 <div class="form-group">
-                    <label>Location</label>
+                    <label>@L("Location")</label>
                     <input @bind="editLocation"
                            maxlength="200"
                            disabled="@isBusy" />
                 </div>
 
                 <div class="form-group">
-                    <label>Work Arrangement</label>
+                    <label>@L("Work Arrangement")</label>
 
                     <select @bind="editArrangement"
                             disabled="@isBusy">
@@ -241,7 +241,7 @@ else
                             Enum.GetValues<WorkArrangement>())
                         {
                             <option value="@arrangement">
-                                @arrangement
+                                @L(arrangement.ToString())
                             </option>
                         }
 
@@ -252,7 +252,7 @@ else
 
             <div class="form-group">
 
-                <label>Description</label>
+                <label>@L("Description")</label>
 
                 <textarea rows="12"
                           @bind="editDescription"
@@ -261,8 +261,7 @@ else
             </div>
 
             <p class="text-muted">
-                Source URLs and application history
-                are preserved when editing job details.
+                @L("Source URLs and application history are preserved when editing job details.")
             </p>
 
             <div class="action-group details-actions">
@@ -270,13 +269,13 @@ else
                 <button class="button-primary"
                         disabled="@isBusy"
                         @onclick="SaveDetailsAsync">
-                    Save Changes
+                    @L("Save Changes")
                 </button>
 
                 <button class="button-secondary"
                         disabled="@isBusy"
                         @onclick="CancelEdit">
-                    Cancel
+                    @L("Cancel")
                 </button>
 
             </div>
@@ -286,12 +285,12 @@ else
 
     <section class="panel">
 
-        <h2>Job Description</h2>
+        <h2>@L("Job Description")</h2>
 
         @if (string.IsNullOrWhiteSpace(job.Description))
         {
             <div class="empty-state">
-                No description available.
+                @L("No description available.")
             </div>
         }
         else
@@ -305,12 +304,12 @@ else
 
     <section class="panel">
 
-        <h2>Original Sources (@job.Sources.Count)</h2>
+        <h2>@L("Original Sources") (@job.Sources.Count)</h2>
 
         @if (job.Sources.Count == 0)
         {
             <div class="empty-state">
-                No sources available.
+                @L("No sources available.")
             </div>
         }
         else
@@ -322,7 +321,7 @@ else
 
                     <div class="source-info">
 
-                        <strong>@source.SourceType</strong>
+                        <strong>@L(source.SourceType.ToString())</strong>
 
                         <div class="source-url">
                             @source.OriginalUrl
@@ -332,7 +331,7 @@ else
                             source.ExternalId))
                         {
                             <div class="text-muted">
-                                External ID: @source.ExternalId
+                                @L("External ID:") @source.ExternalId
                             </div>
                         }
 
@@ -347,14 +346,14 @@ else
                                target="_blank"
                                rel="noopener noreferrer"
                                @onclick="RecordSourceOpenAsync">
-                                Open Source
+                                @L("Open Source")
                             </a>
                         }
                     }
                     else
                     {
                         <span class="text-muted">
-                            Invalid source URL
+                            @L("Invalid source URL")
                         </span>
                     }
 
@@ -368,14 +367,14 @@ else
 
         <div class="panel-header">
 
-            <h2>Application Tracking</h2>
+            <h2>@L("Application Tracking")</h2>
 
             <a class="button-primary"
                href="@($"applications/job/{job.Id}")">
 
                 @(application is null
-                    ? "Start Tracking"
-                    : "Manage Application")
+                    ? L("Start Tracking")
+                    : L("Manage Application"))
 
             </a>
 
@@ -384,7 +383,7 @@ else
         @if (application is null)
         {
             <p class="text-muted">
-                No application is currently tracked.
+                @L("No application is currently tracked.")
             </p>
         }
         else
@@ -392,7 +391,7 @@ else
             <div class="details-grid">
 
                 <div class="detail-field">
-                    <label>Current Stage</label>
+                    <label>@L("Current Stage")</label>
                     <strong>
                         @ApplicationStageDisplay.GetLabel(
                             application.Stage)
@@ -400,14 +399,14 @@ else
                 </div>
 
                 <div class="detail-field">
-                    <label>Applied At</label>
+                    <label>@L("Applied At")</label>
                     <strong>
                         @FormatDate(application.AppliedAt)
                     </strong>
                 </div>
 
                 <div class="detail-field">
-                    <label>Interview Date</label>
+                    <label>@L("Interview Date")</label>
                     <strong>
                         @FormatDate(
                             application.InterviewScheduledAt)
@@ -415,7 +414,7 @@ else
                 </div>
 
                 <div class="detail-field">
-                    <label>Next Action</label>
+                    <label>@L("Next Action")</label>
                     <strong>
                         @(application.NextAction ?? "-")
                     </strong>
@@ -426,7 +425,7 @@ else
             @if (!string.IsNullOrWhiteSpace(
                 application.Notes))
             {
-                <h3>Application Notes</h3>
+                <h3>@L("Application Notes")</h3>
 
                 <p class="job-description">
                     @application.Notes
@@ -525,8 +524,7 @@ else
                         return;
 
                     errorMessage =
-                        "The job was opened, but its viewing " +
-                        "status could not be saved or refreshed.";
+                        T("The job was opened, but its viewing status could not be saved or refreshed.", "Az álláshirdetés megnyílt, de a megtekintési állapot mentése vagy frissítése sikertelen.");
                 }
             }
 
@@ -544,8 +542,7 @@ else
             if (requestedId == JobId)
             {
                 errorMessage =
-                    "Could not load all job details. " +
-                    "Check the API connection.";
+                    T("Could not load all job details. Check the API connection.", "Nem sikerült betölteni az összes adatot. Ellenőrizd az API-kapcsolatot.");
             }
         }
         finally
@@ -611,7 +608,7 @@ else
     {
         if (string.IsNullOrWhiteSpace(editTitle))
         {
-            errorMessage = "Position is required.";
+            errorMessage = L("Position is required.");
             return Task.CompletedTask;
         }
 
@@ -629,7 +626,7 @@ else
                 request);
 
             isEditing = false;
-        }, "Job details updated.");
+        }, L("Job details updated."));
     }
 
     private Task ToggleViewedAsync()
@@ -642,15 +639,15 @@ else
         return RunAsync(
             () => Api.SetJobViewedAsync(JobId, viewed),
             viewed
-                ? "Job marked as viewed."
-                : "Job marked as unread.");
+                ? L("Job marked as viewed.")
+                : L("Job marked as unread."));
     }
 
     private Task RecordSourceOpenAsync()
     {
         return RunAsync(
             () => Api.SetJobViewedAsync(JobId, true),
-            "Viewing status updated.");
+            L("Viewing status updated."));
     }
 
     private Task ToggleSavedAsync()
@@ -663,8 +660,8 @@ else
         return RunAsync(
             () => Api.SetJobSavedAsync(JobId, saved),
             saved
-                ? "Job saved."
-                : "Bookmark removed.");
+                ? L("Job saved.")
+                : L("Bookmark removed."));
     }
 
     private Task ToggleIgnoredAsync()
@@ -677,8 +674,8 @@ else
         return RunAsync(
             () => Api.SetJobIgnoredAsync(JobId, ignored),
             ignored
-                ? "Job ignored."
-                : "Job is no longer ignored.");
+                ? L("Job ignored.")
+                : L("Job is no longer ignored."));
     }
 
     private Task ToggleArchivedAsync()
@@ -693,8 +690,8 @@ else
                 ? Api.RestoreJobAsync(JobId)
                 : Api.ArchiveJobAsync(JobId),
             archived
-                ? "Job restored."
-                : "Job archived.");
+                ? L("Job restored.")
+                : L("Job archived."));
     }
 
     private async Task RunAsync(
@@ -732,7 +729,7 @@ else
             if (requestedId == JobId)
             {
                 errorMessage =
-                    "Invalid job details. Check your input.";
+                    L("Invalid job details. Check your input.");
             }
         }
         catch (Exception)
@@ -740,8 +737,7 @@ else
             if (requestedId == JobId)
             {
                 errorMessage =
-                    "The operation failed or could not " +
-                    "be refreshed. Refresh and retry.";
+                    T("The operation failed or could not be refreshed. Refresh and retry.", "A művelet vagy a frissítés sikertelen. Frissítsd az oldalt és próbáld újra.");
             }
         }
         finally

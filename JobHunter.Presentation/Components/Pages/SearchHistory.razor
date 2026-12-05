@@ -2,12 +2,12 @@
 @rendermode InteractiveServer
 @inject JobHunterApiClient Api
 
-<PageTitle>Search History | JobHunter</PageTitle>
+<PageTitle>@L("Search History | JobHunter")</PageTitle>
 
-<h1>Search History</h1>
+<h1>@L("Search History")</h1>
 
 <p class="page-description">
-    Monitor search executions and import results.
+    @L("Monitor search executions and import results.")
 </p>
 
 @if (errorMessage is not null)
@@ -21,12 +21,12 @@
 
     <div class="panel-header">
 
-        <h2>Recent Executions</h2>
+        <h2>@L("Recent Executions")</h2>
 
         <button class="button-secondary"
                 disabled="@isLoading"
                 @onclick="LoadAsync">
-            Refresh
+            @L("Refresh")
         </button>
 
     </div>
@@ -34,13 +34,13 @@
     @if (isLoading)
     {
         <div class="empty-state">
-            Loading search history...
+            @L("Loading search history...")
         </div>
     }
     else if (executions.Count == 0)
     {
         <div class="empty-state">
-            No search executions recorded.
+            @L("No search executions recorded.")
         </div>
     }
     else
@@ -52,16 +52,16 @@
                 <thead>
 
                     <tr>
-                        <th>Started</th>
-                        <th>Profile</th>
-                        <th>Provider</th>
-                        <th>Trigger</th>
-                        <th>Status</th>
-                        <th>Retrieved</th>
-                        <th>Inserted</th>
-                        <th>Duplicates</th>
-                        <th>Duration</th>
-                        <th>Error</th>
+                        <th>@L("Started")</th>
+                        <th>@L("Profile")</th>
+                        <th>@L("Provider")</th>
+                        <th>@L("Trigger")</th>
+                        <th>@L("Status")</th>
+                        <th>@L("Retrieved")</th>
+                        <th>@L("Inserted")</th>
+                        <th>@L("Duplicates")</th>
+                        <th>@L("Duration")</th>
+                        <th>@L("Error")</th>
                     </tr>
 
                 </thead>
@@ -86,7 +86,7 @@
                             </td>
 
                             <td>
-                                @execution.TriggerType
+                                @L(execution.TriggerType.ToString())
                             </td>
 
                             <td>
@@ -94,7 +94,7 @@
                                 <span class="@GetStatusClass(
                                       execution.Status)">
 
-                                    @execution.Status
+                                    @L(execution.Status.ToString())
 
                                 </span>
 
@@ -168,7 +168,7 @@
         catch (Exception)
         {
             errorMessage =
-                "Could not load search history.";
+                L("Could not load search history.");
         }
         finally
         {
@@ -182,7 +182,7 @@
             id,
             out var name)
             ? name
-            : "Unknown profile";
+            : L("Unknown profile");
     }
 
     private static string GetStatusClass(

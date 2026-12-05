@@ -2,18 +2,18 @@
 @rendermode InteractiveServer
 @inject JobHunterApiClient Api
 
-<PageTitle>Add Job | JobHunter</PageTitle>
+<PageTitle>@L("Add Job | JobHunter")</PageTitle>
 
 <div class="panel-header">
-    <h1>Add Job Posting</h1>
+    <h1>@L("Add Job Posting")</h1>
 
     <a href="jobs" class="button-secondary">
-        Back to Job Postings
+        @L("Back to Job Postings")
     </a>
 </div>
 
 <p class="page-description">
-    Manually add a job from an external website.
+    @T("Manually add a job from an external website.", "Álláshirdetés manuális hozzáadása külső webhelyről.")
 </p>
 
 @if (errorMessage is not null)
@@ -25,11 +25,11 @@
 
 <section class="panel">
 
-    <h2>Job Information</h2>
+    <h2>@L("Job Information")</h2>
 
     <div class="form-group manual-field">
 
-        <label>Original URL *</label>
+        <label>@L("Original URL *")</label>
 
         <input type="url"
                placeholder="https://company.com/careers/job"
@@ -48,7 +48,7 @@
 
         <div class="form-group">
 
-            <label>Position *</label>
+            <label>@L("Position *")</label>
 
             <input placeholder="Junior C# Developer"
                    maxlength="300"
@@ -59,9 +59,9 @@
 
         <div class="form-group">
 
-            <label>Company</label>
+            <label>@L("Company")</label>
 
-            <input placeholder="Company name"
+            <input placeholder="@(L("Company name"))"
                    maxlength="200"
                    disabled="@isBusy"
                    @bind="company" />
@@ -70,7 +70,7 @@
 
         <div class="form-group">
 
-            <label>Location</label>
+            <label>@L("Location")</label>
 
             <input placeholder="Budapest"
                    maxlength="200"
@@ -81,7 +81,7 @@
 
         <div class="form-group">
 
-            <label>Work Arrangement</label>
+            <label>@L("Work Arrangement")</label>
 
             <select @bind="workArrangement"
                     disabled="@isBusy">
@@ -90,7 +90,7 @@
                     Enum.GetValues<WorkArrangement>())
                 {
                     <option value="@arrangement">
-                        @arrangement
+                        @L(arrangement.ToString())
                     </option>
                 }
 
@@ -102,18 +102,17 @@
 
     <div class="form-group manual-field">
 
-        <label>Job Description</label>
+        <label>@L("Job Description")</label>
 
         <textarea rows="12"
-                  placeholder="Paste or enter the job description..."
+                  placeholder="@(L("Paste or enter the job description..."))"
                   disabled="@isBusy"
                   @bind="description"></textarea>
 
     </div>
 
     <p class="text-muted">
-        Fields marked with * are required.
-        Company, location and description are optional.
+        @T("Fields marked with * are required. Company, location and description are optional.", "A *-gal jelölt mezők kötelezőek. A vállalat, a helyszín és a leírás opcionális.")
     </p>
 
     <div class="action-group">
@@ -123,15 +122,15 @@
                 @onclick="ImportAsync">
 
             @(isBusy
-                ? "Adding job..."
-                : "Add Job Posting")
+                ? L("Adding job...")
+                : L("Add Job Posting"))
 
         </button>
 
         <button class="button-secondary"
                 disabled="@isBusy"
                 @onclick="ResetForm">
-            Clear
+            @L("Clear")
         </button>
 
     </div>
@@ -142,28 +141,25 @@
 {
     <section class="panel">
 
-        <h2>Import Result</h2>
+        <h2>@L("Import Result")</h2>
 
         @if (!result.WasCreated)
         {
             <div class="alert-info">
-                This job already exists.
-                No duplicate job posting was created.
+                @L("This job already exists. No duplicate job posting was created.")
             </div>
         }
         else if (result.MatchType ==
             DuplicateMatchType.PossibleMatch)
         {
             <div class="alert-warning">
-                The job was added, but another posting
-                has similar metadata.
-                Please review both postings.
+                @L("The job was added, but another posting has similar metadata. Please review both postings.")
             </div>
         }
         else
         {
             <div class="alert-success">
-                Job posting added successfully.
+                @L("Job posting added successfully.")
             </div>
         }
 
@@ -179,12 +175,12 @@
                 </p>
 
                 <p class="text-muted">
-                    Duplicate match: @result.MatchType
+                    @L("Duplicate match:") @L(result.MatchType.ToString())
                 </p>
 
                 <p class="text-muted">
-                    Source added:
-                    @(result.SourceWasAdded ? "Yes" : "No")
+                    @L("Source added:")
+                    @(result.SourceWasAdded ? L("Yes") : L("No"))
                 </p>
 
             </div>
@@ -194,8 +190,8 @@
                   : "status-pending")">
 
                 @(result.WasCreated
-                    ? "Created"
-                    : "Existing")
+                    ? L("Created")
+                    : L("Existing"))
 
             </span>
 
@@ -205,14 +201,14 @@
 
             <a class="button-primary"
                href="@($"jobs/{result.Job.Id}")">
-                View Job Details
+                @L("View Job Details")
             </a>
 
             @if (result.PossibleDuplicateJobId is Guid duplicateId)
             {
                 <a class="button-secondary"
                    href="@($"jobs/{duplicateId}")">
-                    Review Possible Duplicate
+                    @L("Review Possible Duplicate")
                 </a>
             }
 
@@ -251,14 +247,14 @@
 
         if (string.IsNullOrWhiteSpace(title))
         {
-            errorMessage = "Position is required.";
+            errorMessage = L("Position is required.");
             return;
         }
 
         if (!IsValidUrl(sourceUrl))
         {
             errorMessage =
-                "Enter a valid HTTP or HTTPS source URL.";
+                L("Enter a valid HTTP or HTTPS source URL.");
             return;
         }
 
@@ -282,14 +278,12 @@
                 System.Net.HttpStatusCode.BadRequest)
         {
             errorMessage =
-                "Invalid job data. Check your URL " +
-                "and the supplied field values.";
+                T("Invalid job data. Check your URL and the supplied field values.", "Érvénytelen adatok. Ellenőrizd az URL-t és a mezőket.");
         }
         catch (Exception)
         {
             errorMessage =
-                "The import could not be confirmed. " +
-                "Check the API and existing jobs before retrying.";
+                T("The import could not be confirmed. Check the API and existing jobs before retrying.", "Az importálás nem igazolható. Újrapróbálkozás előtt ellenőrizd az API-t és a meglévő hirdetéseket.");
         }
         finally
         {
