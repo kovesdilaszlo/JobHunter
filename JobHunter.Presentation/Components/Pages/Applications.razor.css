@@ -1,0 +1,213 @@
+.application-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.application-filter-checkboxes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 16px;
+}
+
+.advanced-filters {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.view-switch {
+    display: flex;
+    gap: 8px;
+}
+
+.applications-table {
+    min-width: 1250px;
+}
+
+    .applications-table td {
+        vertical-align: middle;
+    }
+
+.sortable-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    white-space: nowrap;
+}
+
+    .sortable-header:hover {
+        color: #2563eb;
+    }
+
+.sort-indicator {
+    color: #64748b;
+}
+
+.application-title {
+    color: #1e293b;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+    .application-title:hover {
+        color: #2563eb;
+        text-decoration: underline;
+    }
+
+.application-bookmark {
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: white;
+    color: #64748b;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.application-bookmark-active {
+    color: #92400e;
+    background: #fef3c7;
+    border-color: #f59e0b;
+}
+
+.application-bookmark:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.next-action-cell {
+    min-width: 150px;
+    max-width: 280px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.application-row-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.kanban-board {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    overflow-x: auto;
+    padding: 8px 0 20px;
+}
+
+.kanban-column {
+    flex: 0 0 280px;
+    min-width: 280px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+}
+
+.kanban-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px;
+    border-top: 4px solid #94a3b8;
+    border-radius: 9px 9px 0 0;
+}
+
+.kanban-blue {
+    border-top-color: #2563eb;
+}
+
+.kanban-purple {
+    border-top-color: #7c3aed;
+}
+
+.kanban-orange {
+    border-top-color: #d97706;
+}
+
+.kanban-green {
+    border-top-color: #16a34a;
+}
+
+.kanban-red {
+    border-top-color: #dc2626;
+}
+
+.kanban-neutral {
+    border-top-color: #64748b;
+}
+
+.kanban-count {
+    min-width: 25px;
+    padding: 3px 7px;
+    border-radius: 12px;
+    background: white;
+    font-size: 12px;
+    text-align: center;
+}
+
+.kanban-items {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+}
+
+.kanban-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 14px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04);
+}
+
+.kanban-date {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.kanban-next-action {
+    width: 100%;
+    box-sizing: border-box;
+    background: #f8fafc;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+    .kanban-next-action strong {
+        display: block;
+        margin-bottom: 5px;
+    }
+
+.kanban-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.kanban-empty {
+    padding: 22px 10px;
+    color: #94a3b8;
+    font-size: 13px;
+    text-align: center;
+}

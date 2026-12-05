@@ -1,44 +1,65 @@
-﻿
-<nav class="navigation">
+﻿<nav class="nav-menu">
 
-    <div class="brand">
-        <div class="brand-icon">JH</div>
+    <div class="nav-section">
 
-        <div>
-            <div class="brand-name">JobHunter</div>
-            <div class="brand-description">
-                Career Dashboard
-            </div>
+        <div class="nav-section-title">
+            WORKSPACE
         </div>
+
+        <NavLink class="nav-link"
+                 href=""
+                 Match="NavLinkMatch.All">
+
+            <span class="nav-icon">▦</span>
+
+            <span>Dashboard</span>
+
+        </NavLink>
+
+        <NavLink class="nav-link"
+                 href="jobs">
+
+            <span class="nav-icon">▤</span>
+
+            <span>Job Postings</span>
+
+        </NavLink>
+
+        <NavLink class="nav-link"
+                 href="applications">
+
+            <span class="nav-icon">▣</span>
+
+            <span>Applications</span>
+
+        </NavLink>
+
     </div>
 
-    <div class="navigation-label">
-        WORKSPACE
-    </div>
+    <div class="nav-section">
 
-    <NavLink href=""
-             Match="NavLinkMatch.All"
-             class="navigation-link">
-        Dashboard
-    </NavLink>
+        <div class="nav-section-title">
+            SEARCH MANAGEMENT
+        </div>
 
-    <NavLink href="jobs"
-             class="navigation-link">
-        Job Postings
-    </NavLink>
+        <NavLink class="nav-link"
+                 href="search-profiles">
 
-    <NavLink href="search-profiles"
-             class="navigation-link">
-        Search Profiles
-    </NavLink>
+            <span class="nav-icon">⌕</span>
 
-    <NavLink href="search-history"
-             class="navigation-link">
-        Search History
-    </NavLink>
+            <span>Search Profiles</span>
 
-    <div class="navigation-footer">
-        JobHunter v0.1
+        </NavLink>
+
+        <NavLink class="nav-link"
+                 href="search-history">
+
+            <span class="nav-icon">◷</span>
+
+            <span>Search History</span>
+
+        </NavLink>
+
     </div>
 
 </nav>

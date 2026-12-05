@@ -1,0 +1,741 @@
+﻿@page "/applications"
+@rendermode InteractiveServer
+@inject JobHunterApiClient Api
+@inject JobHunter.Presentation.Services.ApplicationFilteringService Filtering
+
+<PageTitle>Applications | JobHunter</PageTitle>
+
+<div class="panel-header">
+    <h1>Applications</h1>
+
+    <div class="action-group">
+
+        <a href="applications/manage"
+           class="button-primary">
+            Manage Applications
+        </a>
+
+        <a href="jobs"
+           class="button-secondary">
+            Job Postings
+        </a>
+
+    </div>
+</div>
+
+<p class="page-description">
+    Monitor and organize your application pipeline.
+</p>
+
+@if (errorMessage is not null)
+{
+    <div class="alert-error" role="alert">
+        @errorMessage
+    </div>
+}
+
+@if (isBusy)
+{
+    <div class="alert-info">
+        Processing request...
+    </div>
+}
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <div class="stat-label">Tracked</div>
+        <div class="stat-value">@rows.Count</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Active</div>
+        <div class="stat-value">
+            @rows.Count(x => IsActive(x.Stage))
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Interviews</div>
+        <div class="stat-value">
+            @rows.Count(x => IsInterview(x.Stage))
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Offers</div>
+        <div class="stat-value">
+            @rows.Count(x => x.Stage ==
+                ApplicationStage.OfferReceived)
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Rejected</div>
+        <div class="stat-value">
+            @rows.Count(x => IsRejected(x.Stage))
+        </div>
+    </div>
+
+</div>
+
+<section class="panel">
+
+    <div class="panel-header">
+
+        <h2>Filters</h2>
+
+        <div class="action-group">
+
+            <button class="button-secondary"
+                    @onclick="ToggleAdvancedFilters">
+
+                @(showAdvancedFilters
+                    ? "Hide Advanced"
+                    : "Advanced Filters")
+
+            </button>
+
+            <button class="button-secondary"
+                    @onclick="ResetFilters">
+                Reset
+            </button>
+
+            <button class="button-secondary"
+                    disabled="@isBusy"
+                    @onclick="LoadAsync">
+                Refresh
+            </button>
+
+        </div>
+    </div>
+
+    <div class="form-group">
+
+        <label>Global Search</label>
+
+        <input placeholder="Position, company, notes..."
+               @bind="filter.SearchText"
+               @bind:event="oninput" />
+
+    </div>
+
+    <div class="application-filter-grid">
+
+        <div class="form-group">
+            <label>Position</label>
+
+            <input @bind="filter.Title"
+                   @bind:event="oninput"
+                   placeholder="Filter position..." />
+        </div>
+
+        <div class="form-group">
+            <label>Company</label>
+
+            <input @bind="filter.Company"
+                   @bind:event="oninput"
+                   placeholder="Filter company..." />
+        </div>
+
+        <div class="form-group">
+            <label>Application Stage</label>
+
+            <select @bind="filter.Stage">
+
+                <option value="">All stages</option>
+
+                @foreach (var stage in
+                    Enum.GetValues<ApplicationStage>())
+                {
+                    <option value="@stage">
+                        @ApplicationStageDisplay.GetLabel(stage)
+                    </option>
+                }
+
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Saved Status</label>
+
+            <select @bind="filter.SavedStatus">
+
+                <option value="@SavedFilter.All">
+                    All
+                </option>
+
+                <option value="@SavedFilter.Saved">
+                    Saved
+                </option>
+
+                <option value="@SavedFilter.NotSaved">
+                    Not saved
+                </option>
+
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Next Action</label>
+
+            <input @bind="filter.NextAction"
+                   @bind:event="oninput"
+                   placeholder="Filter next action..." />
+        </div>
+    </div>
+
+    @if (showAdvancedFilters)
+    {
+        <div class="advanced-filters">
+
+            <h3>Date Filters</h3>
+
+            <div class="application-filter-grid">
+
+                <div class="form-group">
+                    <label>Applied From</label>
+
+                    <input type="date"
+                           @bind="filter.AppliedFrom" />
+                </div>
+
+                <div class="form-group">
+                    <label>Applied To</label>
+
+                    <input type="date"
+                           @bind="filter.AppliedTo" />
+                </div>
+
+                <div class="form-group">
+                    <label>Interview From</label>
+
+                    <input type="date"
+                           @bind="filter.InterviewFrom" />
+                </div>
+
+                <div class="form-group">
+                    <label>Interview To</label>
+
+                    <input type="date"
+                           @bind="filter.InterviewTo" />
+                </div>
+
+            </div>
+
+            <div class="application-filter-checkboxes">
+
+                <label class="checkbox-label">
+                    <input type="checkbox"
+                           @bind="filter.UnknownCompanyOnly" />
+                    Unknown company
+                </label>
+
+                <label class="checkbox-label">
+                    <input type="checkbox"
+                           @bind="filter.UnknownAppliedDateOnly" />
+                    Unknown applied date
+                </label>
+
+                <label class="checkbox-label">
+                    <input type="checkbox"
+                           @bind="filter.UnknownInterviewDateOnly" />
+                    Unknown interview date
+                </label>
+
+                <label class="checkbox-label">
+                    <input type="checkbox"
+                           @bind="filter.EmptyNextActionOnly" />
+                    No next action
+                </label>
+
+            </div>
+        </div>
+    }
+
+    @if (filter.Validate() is string validationError)
+    {
+        <div class="alert-error">
+            @validationError
+        </div>
+    }
+
+</section>
+
+@{
+    var filteredRows = FilteredRows;
+}
+
+<section class="panel">
+
+    <div class="panel-header">
+
+        <div>
+            <h2>Applications (@filteredRows.Count)</h2>
+
+            <span class="text-muted">
+                @filteredRows.Count of @rows.Count tracked applications
+            </span>
+        </div>
+
+        <div class="view-switch">
+
+            <button class="@(isKanban
+                    ? "button-secondary"
+                    : "button-primary")"
+                    @onclick="() => isKanban = false">
+                Table
+            </button>
+
+            <button class="@(isKanban
+                    ? "button-primary"
+                    : "button-secondary")"
+                    @onclick="() => isKanban = true">
+                Kanban
+            </button>
+
+        </div>
+    </div>
+
+    @if (filteredRows.Count == 0)
+    {
+        <div class="empty-state">
+            No matching applications found.
+        </div>
+    }
+    else if (isKanban)
+    {
+        <div class="kanban-board">
+
+            @foreach (var column in KanbanColumns)
+            {
+                var columnRows = filteredRows
+                    .Where(x => column.Stages.Contains(x.Stage))
+                    .ToList();
+
+                <div class="kanban-column">
+
+                    <div class="kanban-heading @column.CssClass">
+
+                        <strong>@column.Title</strong>
+
+                        <span class="kanban-count">
+                            @columnRows.Count
+                        </span>
+
+                    </div>
+
+                    <div class="kanban-items">
+
+                        @if (columnRows.Count == 0)
+                        {
+                            <div class="kanban-empty">
+                                No applications
+                            </div>
+                        }
+
+                        @foreach (var row in columnRows)
+                        {
+                            <article class="kanban-card"
+                                     @key="row.Id">
+
+                                <a class="application-title"
+                                   href="@($"jobs/{row.JobPostingId}")">
+                                    @row.Title
+                                </a>
+
+                                <div class="text-muted">
+                                    @row.Company
+                                </div>
+
+                                <span class="status-badge @ApplicationStageDisplay.GetCssClass(row.Stage)">
+
+                                    @ApplicationStageDisplay.GetLabel(
+                                        row.Stage)
+
+                                </span>
+
+                                @if (row.AppliedAt.HasValue)
+                                {
+                                    <div class="kanban-date">
+                                        Applied:
+                                        @FormatDate(row.AppliedAt)
+                                    </div>
+                                }
+
+                                @if (row.InterviewDate.HasValue)
+                                {
+                                    <div class="kanban-date">
+                                        Interview:
+                                        @FormatDate(row.InterviewDate)
+                                    </div>
+                                }
+
+                                @if (!string.IsNullOrWhiteSpace(
+                                    row.NextAction))
+                                {
+                                    <div class="kanban-next-action">
+
+                                        <strong>Next action</strong>
+
+                                        <div>@row.NextAction</div>
+
+                                    </div>
+                                }
+
+                                <div class="kanban-actions">
+
+                                    <button class="application-bookmark @(row.IsSaved
+                                                ? "application-bookmark-active"
+                                                : string.Empty)"
+                                            disabled="@isBusy"
+                                            @onclick="() =>
+                                                ToggleSavedAsync(row)">
+
+@(row.IsSaved ? "★" : "☆")
+
+</button>
+
+                                    <a class="button-secondary"
+                                       href="@($"applications/job/{row.JobPostingId}")">
+                                        Manage
+                                    </a>
+
+                                </div>
+                            </article>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-container">
+
+            <table class="data-table applications-table">
+
+                <thead>
+                    <tr>
+                        @foreach (var column in TableColumns)
+                        {
+                            <th>
+
+                                <button class="sortable-header"
+                                        @onclick="() =>
+                                            filter.ToggleSort(column.Column)">
+
+@column.Label
+
+<span class="sort-indicator">
+                                        @filter.GetSortIndicator(
+                                            column.Column)
+                                    </span>
+
+                                </button>
+
+                            </th>
+                        }
+
+                        <th>Next Action</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var row in filteredRows)
+                    {
+                        <tr @key="row.Id">
+
+                            <td>
+                                <a class="application-title"
+                                   href="@($"jobs/{row.JobPostingId}")">
+                                    @row.Title
+                                </a>
+
+                                @if (row.Job.IsArchived)
+                                {
+                                    <div class="text-muted">
+                                        Archived posting
+                                    </div>
+                                }
+
+                                @if (row.Job.IsIgnored)
+                                {
+                                    <div class="text-muted">
+                                        Ignored posting
+                                    </div>
+                                }
+                            </td>
+
+                            <td>@row.Company</td>
+
+                            <td>
+                                <span class="status-badge @ApplicationStageDisplay.GetCssClass(row.Stage)">
+
+                                    @ApplicationStageDisplay.GetLabel(
+                                        row.Stage)
+
+                                </span>
+                            </td>
+
+                            <td>
+
+                                <button class="application-bookmark @(row.IsSaved
+                                            ? "application-bookmark-active"
+                                            : string.Empty)"
+                                        disabled="@isBusy"
+                                        @onclick="() =>
+                                            ToggleSavedAsync(row)">
+
+@(row.IsSaved ? "★ Saved" : "☆ Save")
+
+</button>
+
+                            </td>
+
+                            <td>@FormatDate(row.AppliedAt)</td>
+
+                            <td>@FormatDate(row.InterviewDate)</td>
+
+                            <td>
+                                @FormatDate(
+                                    row.Application.LastUpdatedAt)
+                            </td>
+
+                            <td class="next-action-cell">
+                                @(row.NextAction ?? "-")
+                            </td>
+
+                            <td>
+
+                                <div class="application-row-actions">
+
+                                    <a class="button-secondary"
+                                       href="@($"applications/job/{row.JobPostingId}")">
+                                        Manage
+                                    </a>
+
+                                    <a class="button-secondary"
+                                       href="@($"jobs/{row.JobPostingId}")">
+                                        Details
+                                    </a>
+
+                                </div>
+
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+</section>
+
+@code {
+    private IReadOnlyList<ApplicationListRow> rows =
+        Array.Empty<ApplicationListRow>();
+
+    private ApplicationFilterModel filter = new();
+
+    private bool isKanban;
+    private bool isBusy;
+    private bool showAdvancedFilters;
+
+    private string? errorMessage;
+
+    private IReadOnlyList<ApplicationListRow> FilteredRows =>
+        filter.Validate() is null
+            ? Filtering.FilterAndSort(rows, filter)
+            : Array.Empty<ApplicationListRow>();
+
+    private static readonly
+        (ApplicationSortColumn Column, string Label)[]
+        TableColumns =
+    {
+        (ApplicationSortColumn.Title, "Position"),
+        (ApplicationSortColumn.Company, "Company"),
+        (ApplicationSortColumn.Stage, "Stage"),
+        (ApplicationSortColumn.SavedStatus, "Saved"),
+        (ApplicationSortColumn.AppliedAt, "Applied"),
+        (ApplicationSortColumn.InterviewDate, "Interview"),
+        (ApplicationSortColumn.LastUpdatedAt, "Updated"),
+        (ApplicationSortColumn.NextAction, "Next Action")
+    };
+
+    private sealed record KanbanColumn(
+        string Title,
+        string CssClass,
+        ApplicationStage[] Stages);
+
+    private static readonly KanbanColumn[] KanbanColumns =
+    {
+        new(
+            "Not applied",
+            "kanban-neutral",
+            new[]
+            {
+                ApplicationStage.NotApplied
+            }),
+
+        new(
+            "Applied",
+            "kanban-blue",
+            new[]
+            {
+                ApplicationStage.Applied,
+                ApplicationStage.NoResponse
+            }),
+
+        new(
+            "Response",
+            "kanban-purple",
+            new[]
+            {
+                ApplicationStage.ResponseReceived,
+                ApplicationStage.Screening
+            }),
+
+        new(
+            "Interview",
+            "kanban-orange",
+            new[]
+            {
+                ApplicationStage.InterviewScheduled,
+                ApplicationStage.InterviewCompleted,
+                ApplicationStage.TechnicalAssessment,
+                ApplicationStage.InterviewUnknown
+            }),
+
+        new(
+            "Offer",
+            "kanban-green",
+            new[]
+            {
+                ApplicationStage.OfferReceived,
+                ApplicationStage.OfferAccepted
+            }),
+
+        new(
+            "Rejected",
+            "kanban-red",
+            new[]
+            {
+                ApplicationStage.RejectedBeforeInterview,
+                ApplicationStage.RejectedAfterInterview,
+                ApplicationStage.RejectedUnknown
+            }),
+
+        new(
+            "Closed",
+            "kanban-neutral",
+            new[]
+            {
+                ApplicationStage.Withdrawn,
+                ApplicationStage.OfferDeclined
+            })
+    };
+
+    protected override Task OnInitializedAsync()
+    {
+        return LoadAsync();
+    }
+
+    private Task LoadAsync()
+    {
+        return RunAsync(RefreshDataAsync);
+    }
+
+    private async Task RefreshDataAsync()
+    {
+        var jobs = await Api.GetJobsAsync();
+
+        var applications =
+            await Api.GetApplicationsAsync();
+
+        rows = Filtering.BuildRows(
+            jobs,
+            applications);
+    }
+
+    private Task ToggleSavedAsync(ApplicationListRow row)
+    {
+        return RunAsync(async () =>
+        {
+            await Api.SetJobSavedAsync(
+                row.JobPostingId,
+                !row.IsSaved);
+
+            await RefreshDataAsync();
+        });
+    }
+
+    private void ResetFilters()
+    {
+        filter = new ApplicationFilterModel();
+    }
+
+    private void ToggleAdvancedFilters()
+    {
+        showAdvancedFilters = !showAdvancedFilters;
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        if (isBusy)
+            return;
+
+        isBusy = true;
+        errorMessage = null;
+
+        try
+        {
+            await action();
+        }
+        catch (Exception)
+        {
+            errorMessage =
+                "Could not load or update applications. " +
+                "Check the API connection and refresh.";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private static bool IsInterview(ApplicationStage stage)
+    {
+        return stage is
+            ApplicationStage.InterviewScheduled or
+            ApplicationStage.InterviewCompleted or
+            ApplicationStage.TechnicalAssessment or
+            ApplicationStage.InterviewUnknown;
+    }
+
+    private static bool IsRejected(ApplicationStage stage)
+    {
+        return stage is
+            ApplicationStage.RejectedBeforeInterview or
+            ApplicationStage.RejectedAfterInterview or
+            ApplicationStage.RejectedUnknown;
+    }
+
+    private static bool IsActive(ApplicationStage stage)
+    {
+        return stage is
+            ApplicationStage.Applied or
+            ApplicationStage.NoResponse or
+            ApplicationStage.ResponseReceived or
+            ApplicationStage.Screening or
+            ApplicationStage.OfferReceived
+            || IsInterview(stage);
+    }
+
+    private static string FormatDate(DateTimeOffset? value)
+    {
+        return value?.ToLocalTime()
+            .ToString("yyyy-MM-dd HH:mm") ?? "-";
+    }
+}

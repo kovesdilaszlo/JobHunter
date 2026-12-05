@@ -1,286 +1,589 @@
 ﻿@page "/"
 @rendermode InteractiveServer
 @inject JobHunterApiClient Api
+@inject JobHunter.Presentation.Services.DashboardService Dashboard
+@inject JobHunter.Presentation.Services.ApplicationFilteringService ApplicationFiltering
 
 <PageTitle>Dashboard | JobHunter</PageTitle>
 
-<h1>Dashboard</h1>
+<div class="panel-header">
+
+    <h1>Dashboard</h1>
+
+    <div class="action-group">
+
+        <a class="button-primary"
+           href="search-profiles">
+            Search Profiles
+        </a>
+
+        <button class="button-secondary"
+                disabled="@isLoading"
+                @onclick="LoadAsync">
+            Refresh
+        </button>
+
+    </div>
+
+</div>
 
 <p class="page-description">
-    Overview of your job search activity.
+    Monitor your job search and application progress.
 </p>
 
-@if (errorMessage is not null)
+@if (errorMessages.Count > 0)
 {
-    <div class="alert-error">
-        @errorMessage
-    </div>
+    @foreach (var message in errorMessages)
+    {
+        <div class="alert-error" role="alert">
+            @message
+        </div>
+    }
 }
 
 @if (isLoading)
 {
-    <div class="panel">
+    <div class="alert-info">
         Loading dashboard...
     </div>
 }
-else
+
+@if (statistics is not null)
 {
-    <div class="stats-grid">
+    <h2 class="dashboard-section-title">
+        Job Overview
+    </h2>
 
-        <div class="stat-card">
-            <div class="stat-label">
-                Total Jobs
-            </div>
+    <div class="dashboard-stats-grid">
 
-            <div class="stat-value">
-                @ActiveJobs.Count
-            </div>
-        </div>
+        <a href="jobs" class="dashboard-stat">
+            <span>Total Jobs</span>
+            <strong>@statistics.TotalJobs</strong>
+        </a>
 
-        <div class="stat-card">
-            <div class="stat-label">
-                New Jobs
-            </div>
+        <a href="jobs" class="dashboard-stat">
+            <span>Active Jobs</span>
+            <strong>@statistics.ActiveJobs</strong>
+        </a>
 
-            <div class="stat-value">
-                @ActiveJobs.Count(
-                    x => x.Status == ApplicationStatus.New)
-            </div>
-        </div>
+        <a href="jobs" class="dashboard-stat dashboard-blue">
+            <span>Unread</span>
+            <strong>@statistics.UnreadJobs</strong>
+        </a>
 
-        <div class="stat-card">
-            <div class="stat-label">
-                Applied
-            </div>
+        <a href="jobs" class="dashboard-stat">
+            <span>Viewed</span>
+            <strong>@statistics.ViewedJobs</strong>
+        </a>
 
-            <div class="stat-value">
-                @ActiveJobs.Count(
-                    x => x.Status == ApplicationStatus.Applied)
-            </div>
-        </div>
+        <a href="jobs" class="dashboard-stat dashboard-amber">
+            <span>Saved</span>
+            <strong>@statistics.SavedJobs</strong>
+        </a>
 
-        <div class="stat-card">
-            <div class="stat-label">
-                Interviews
-            </div>
+        <a href="jobs" class="dashboard-stat">
+            <span>Archived</span>
+            <strong>@statistics.ArchivedJobs</strong>
+        </a>
 
-            <div class="stat-value">
-                @ActiveJobs.Count(
-                    x => x.Status == ApplicationStatus.Interview)
-            </div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-label">
-                Active Search Profiles
-            </div>
-
-            <div class="stat-value">
-                @profiles.Count(x => x.IsEnabled)
-            </div>
-        </div>
+        <a href="jobs" class="dashboard-stat">
+            <span>Ignored</span>
+            <strong>@statistics.IgnoredJobs</strong>
+        </a>
 
     </div>
 
-    @if (quota is not null)
-    {
+    <h2 class="dashboard-section-title">
+        Application Overview
+    </h2>
+
+    <div class="dashboard-stats-grid">
+
+        <a href="applications" class="dashboard-stat">
+            <span>Tracked</span>
+            <strong>@statistics.TrackedApplications</strong>
+        </a>
+
+        <a href="applications" class="dashboard-stat dashboard-blue">
+            <span>Submitted</span>
+            <strong>@statistics.SubmittedApplications</strong>
+        </a>
+
+        <a href="applications" class="dashboard-stat">
+            <span>In Progress</span>
+            <strong>@statistics.ActiveApplications</strong>
+        </a>
+
+        <a href="applications" class="dashboard-stat dashboard-amber">
+            <span>Interview Stage</span>
+            <strong>@statistics.InterviewApplications</strong>
+        </a>
+
+        <a href="applications" class="dashboard-stat dashboard-red">
+            <span>Rejected</span>
+            <strong>@statistics.RejectedApplications</strong>
+        </a>
+
+        <a href="applications" class="dashboard-stat dashboard-green">
+            <span>Pending Offers</span>
+            <strong>@statistics.PendingOffers</strong>
+        </a>
+
+        <a href="applications" class="dashboard-stat dashboard-green">
+            <span>Accepted Offers</span>
+            <strong>@statistics.AcceptedOffers</strong>
+        </a>
+
+        <a href="applications" class="dashboard-stat">
+            <span>No Response</span>
+            <strong>@statistics.NoResponseApplications</strong>
+        </a>
+
+    </div>
+
+    <div class="dashboard-two-columns">
+
         <section class="panel">
 
-            <div class="panel-header">
+            <h2>Application Distribution</h2>
 
-                <h2>Jooble API Quota</h2>
-
-                <button class="button-secondary"
-                        disabled="@isLoading"
-                        @onclick="LoadAsync">
-                    Refresh
-                </button>
-
-            </div>
-
-            <div class="stats-grid">
-
-                <div>
-                    <div class="stat-label">
-                        Daily Limit
-                    </div>
-
-                    <div class="stat-value">
-                        @quota.DailyLimit
-                    </div>
+            @if (statistics.TrackedApplications == 0)
+            {
+                <div class="empty-state">
+                    No tracked applications.
                 </div>
+            }
+            else
+            {
+                @foreach (var item in statistics.StageDistribution
+                    .Where(x => x.Count > 0))
+                {
+                    <div class="distribution-row">
 
-                <div>
-                    <div class="stat-label">
-                        Used Requests
+                        <span class="distribution-label">
+
+                            @ApplicationStageDisplay.GetLabel(
+                                item.Stage)
+
+                        </span>
+
+                        <div class="distribution-track">
+
+                            <div class="distribution-fill @GetStageColor(item.Stage)"
+                                 style="@GetWidthStyle(
+                                     item.Count * 100.0 /
+                                     statistics.TrackedApplications)">
+                            </div>
+
+                        </div>
+
+                        <strong>@item.Count</strong>
+
                     </div>
-
-                    <div class="stat-value">
-                        @quota.RequestCount
-                    </div>
-                </div>
-
-                <div>
-                    <div class="stat-label">
-                        Remaining Requests
-                    </div>
-
-                    <div class="stat-value">
-                        @quota.RemainingCount
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="quota-track">
-                <div class="quota-fill"
-                     style="@QuotaStyle">
-                </div>
-            </div>
-
-            <div class="text-muted">
-                @(quota.UsagePercentage.ToString("F1"))%
-                of the daily quota used.
-            </div>
+                }
+            }
 
         </section>
-    }
+
+        <section class="panel">
+
+            <h2>Application Metrics</h2>
+
+            <div class="metric-row">
+
+                <span>Rejection Rate</span>
+
+                <strong>
+                    @(statistics.RejectionRate.ToString("F1"))%
+                </strong>
+
+            </div>
+
+            <div class="metric-row">
+
+                <span>Accepted Offer Rate</span>
+
+                <strong>
+                    @(statistics.AcceptedOfferRate.ToString("F1"))%
+                </strong>
+
+            </div>
+
+            <div class="metric-row">
+
+                <span>Viewed Active Jobs</span>
+
+                <strong>
+                    @(statistics.ViewedPercentage.ToString("F1"))%
+                </strong>
+
+            </div>
+
+            <div class="metric-row">
+
+                <span>Withdrawn</span>
+
+                <strong>
+                    @statistics.WithdrawnApplications
+                </strong>
+
+            </div>
+
+            <div class="metric-row">
+
+                <span>Declined Offers</span>
+
+                <strong>
+                    @statistics.DeclinedOffers
+                </strong>
+
+            </div>
+
+            <p class="text-muted">
+                Metrics reflect current application stages.
+            </p>
+
+        </section>
+
+    </div>
+}
+
+<div class="dashboard-two-columns">
 
     <section class="panel">
 
         <div class="panel-header">
 
-            <h2>Recent Job Postings</h2>
+            <h2>Jooble API Quota</h2>
 
-            <a href="jobs"
+            <a href="search-profiles"
                class="button-secondary">
-                View All Jobs
+                Manage
             </a>
 
         </div>
 
-        @if (ActiveJobs.Count == 0)
+        @if (quota is null)
         {
-            <div class="empty-state">
-
-                <p>No job postings found.</p>
-
-                <a href="search-profiles"
-                   class="button-primary">
-                    Create Search Profile
-                </a>
-
-            </div>
+            <p class="text-muted">
+                Quota information is unavailable.
+            </p>
         }
         else
         {
-            <div class="table-container">
+            <div class="quota-summary">
 
-                <table class="data-table">
+                <strong>
+                    @quota.RequestCount / @quota.DailyLimit
+                </strong>
 
-                    <thead>
-                        <tr>
-                            <th>Position</th>
-                            <th>Company</th>
-                            <th>Location</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        @foreach (var job in ActiveJobs
-                            .OrderByDescending(
-                                x => x.DiscoveredAt)
-                            .Take(10))
-                        {
-                            <tr @key="job.Id">
-
-                                <td>
-                                    <div class="job-title">
-                                        @job.Title
-                                    </div>
-                                </td>
-
-                                <td>
-                                    @job.DisplayCompany
-                                </td>
-
-                                <td>
-                                    @job.DisplayLocation
-                                </td>
-
-                                <td>
-
-                                    <span class="@GetStatusClass(job.Status)">
-                                        @job.Status
-                                    </span>
-
-                                </td>
-
-                            </tr>
-                        }
-
-                    </tbody>
-
-                </table>
+                <span>
+                    @quota.RemainingCount requests remaining
+                </span>
 
             </div>
+
+            <div class="quota-track">
+
+                <div class="quota-fill"
+                     style="@GetWidthStyle(quota.UsagePercentage)">
+                </div>
+
+            </div>
+
+            <div class="metric-row">
+
+                <span>Reset At</span>
+
+                <strong>
+                    @FormatDate(quota.ResetsAt)
+                </strong>
+
+            </div>
+
+            @if (quota.IsExhausted)
+            {
+                <div class="alert-warning">
+                    Daily API quota exhausted.
+                </div>
+            }
         }
 
     </section>
-}
+
+    <section class="panel">
+
+        <div class="panel-header">
+
+            <h2>Search Profiles</h2>
+
+            <a href="search-profiles"
+               class="button-secondary">
+                Manage
+            </a>
+
+        </div>
+
+        @if (!profilesLoaded)
+        {
+            <p class="text-muted">
+                Profile information is unavailable.
+            </p>
+        }
+        else
+        {
+            <div class="metric-row">
+
+                <span>Total Profiles</span>
+
+                <strong>@profiles.Count</strong>
+
+            </div>
+
+            <div class="metric-row">
+
+                <span>Enabled Profiles</span>
+
+                <strong>
+                    @profiles.Count(x => x.IsEnabled)
+                </strong>
+
+            </div>
+
+            <div class="metric-row">
+
+                <span>Disabled Profiles</span>
+
+                <strong>
+                    @profiles.Count(x => !x.IsEnabled)
+                </strong>
+
+            </div>
+
+            <a href="search-history">
+                View search history
+            </a>
+        }
+
+    </section>
+
+</div>
+
+<section class="panel">
+
+    <div class="panel-header">
+
+        <h2>Upcoming Interviews</h2>
+
+        <a href="applications"
+           class="button-secondary">
+            All Applications
+        </a>
+
+    </div>
+
+    @if (statistics is null)
+    {
+        <div class="empty-state">
+            Application information is unavailable.
+        </div>
+    }
+    else if (upcomingInterviews.Count == 0)
+    {
+        <div class="empty-state">
+            No upcoming interviews scheduled.
+        </div>
+    }
+    else
+    {
+        <div class="table-container">
+
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>Position</th>
+                        <th>Company</th>
+                        <th>Interview Date</th>
+                        <th>Next Action</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var item in upcomingInterviews)
+                    {
+                        <tr @key="item.Id">
+
+                            <td>
+                                <a href="@($"jobs/{item.JobPostingId}")">
+                                    @item.Title
+                                </a>
+                            </td>
+
+                            <td>@item.Company</td>
+
+                            <td>
+                                @FormatDate(item.InterviewDate)
+                            </td>
+
+                            <td>@(item.NextAction ?? "-")</td>
+
+                            <td>
+
+                                <a class="button-secondary"
+                                   href="@($"applications/job/{item.JobPostingId}")">
+                                    Manage
+                                </a>
+
+                            </td>
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+
+</section>
+
+<section class="panel">
+
+    <div class="panel-header">
+
+        <h2>Recent Job Postings</h2>
+
+        <a href="jobs"
+           class="button-secondary">
+            All Jobs
+        </a>
+
+    </div>
+
+    @if (!jobsLoaded)
+    {
+        <div class="empty-state">
+            Job information is unavailable.
+        </div>
+    }
+    else if (recentJobs.Count == 0)
+    {
+        <div class="empty-state">
+            No recent job postings.
+        </div>
+    }
+    else
+    {
+        <div class="table-container">
+
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>Position</th>
+                        <th>Company</th>
+                        <th>Location</th>
+                        <th>Viewing Status</th>
+                        <th>Saved</th>
+                        <th>Discovered</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var job in recentJobs)
+                    {
+                        <tr @key="job.Id">
+
+                            <td>
+
+                                <a href="@($"jobs/{job.Id}")"
+                                   class="dashboard-job-title">
+                                    @job.Title
+                                </a>
+
+                            </td>
+
+                            <td>@job.DisplayCompany</td>
+
+                            <td>@job.DisplayLocation</td>
+
+                            <td>
+                                @(job.IsViewed ? "Viewed" : "Unread")
+                            </td>
+
+                            <td>
+                                @(job.IsSaved ? "Yes" : "No")
+                            </td>
+
+                            <td>
+                                @FormatDate(job.DiscoveredAt)
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+            </table>
+        </div>
+    }
+
+</section>
 
 @code {
-    private List<JobModel> jobs = new();
-
-    private List<SearchProfileModel> profiles = new();
+    private DashboardStatistics? statistics;
 
     private ApiQuotaModel? quota;
 
-    private bool isLoading = true;
+    private List<SearchProfileModel> profiles = new();
 
-    private string? errorMessage;
+    private IReadOnlyList<JobModel> recentJobs =
+        Array.Empty<JobModel>();
 
-    private List<JobModel> ActiveJobs =>
-        jobs
-            .Where(x => !x.IsArchived)
-            .ToList();
+    private IReadOnlyList<ApplicationListRow> upcomingInterviews =
+        Array.Empty<ApplicationListRow>();
 
-    private string QuotaStyle =>
-        $"width: {Math.Clamp(
-            quota?.UsagePercentage ?? 0,
-            0,
-            100).ToString(
-                System.Globalization.CultureInfo.InvariantCulture)}%;";
+    private List<string> errorMessages = new();
 
-    protected override async Task OnInitializedAsync()
+    private bool isLoading;
+    private bool jobsLoaded;
+    private bool profilesLoaded;
+
+    protected override Task OnInitializedAsync()
     {
-        await LoadAsync();
+        return LoadAsync();
     }
 
     private async Task LoadAsync()
     {
+        if (isLoading)
+            return;
+
         isLoading = true;
 
-        errorMessage = null;
+        errorMessages.Clear();
+
+        statistics = null;
+        quota = null;
+
+        jobsLoaded = false;
+        profilesLoaded = false;
+
+        recentJobs = Array.Empty<JobModel>();
+
+        upcomingInterviews =
+            Array.Empty<ApplicationListRow>();
+
+        profiles = new List<SearchProfileModel>();
 
         try
         {
-            jobs = await Api.GetJobsAsync();
-
-            profiles =
-                await Api.GetSearchProfilesAsync();
-
-            quota =
-                await Api.GetQuotaAsync();
-        }
-        catch (Exception)
-        {
-            errorMessage =
-                "Could not load dashboard data. " +
-                "Check whether the JobHunter API " +
-                "and the database are running.";
+            await LoadStatisticsAsync();
+            await LoadProfilesAsync();
+            await LoadQuotaAsync();
         }
         finally
         {
@@ -288,10 +591,109 @@ else
         }
     }
 
-    private static string GetStatusClass(
-        ApplicationStatus status)
+    private async Task LoadStatisticsAsync()
     {
-        return $"status-badge status-" +
-            status.ToString().ToLowerInvariant();
+        try
+        {
+            var jobs = await Api.GetJobsAsync();
+
+            jobsLoaded = true;
+
+            recentJobs = Dashboard.GetRecentJobs(jobs);
+
+            var applications =
+                await Api.GetApplicationsAsync();
+
+            var rows = ApplicationFiltering.BuildRows(
+                jobs,
+                applications);
+
+            statistics = Dashboard.Calculate(
+                jobs,
+                applications);
+
+            upcomingInterviews =
+                Dashboard.GetUpcomingInterviews(
+                    rows,
+                    DateTimeOffset.UtcNow);
+        }
+        catch (Exception)
+        {
+            errorMessages.Add(
+                "Could not load complete job and application statistics.");
+        }
+    }
+
+    private async Task LoadProfilesAsync()
+    {
+        try
+        {
+            profiles = await Api.GetSearchProfilesAsync();
+
+            profilesLoaded = true;
+        }
+        catch (Exception)
+        {
+            errorMessages.Add(
+                "Could not load search profiles.");
+        }
+    }
+
+    private async Task LoadQuotaAsync()
+    {
+        try
+        {
+            quota = await Api.GetQuotaAsync();
+        }
+        catch (Exception)
+        {
+            errorMessages.Add(
+                "Could not load Jooble quota information.");
+        }
+    }
+
+    private static string GetWidthStyle(double percentage)
+    {
+        var value = Math.Clamp(percentage, 0, 100)
+            .ToString(
+                "0.##",
+                System.Globalization.CultureInfo.InvariantCulture);
+
+        return $"width: {value}%;";
+    }
+
+    private static string FormatDate(DateTimeOffset? value)
+    {
+        return value?.ToLocalTime()
+            .ToString("yyyy-MM-dd HH:mm") ?? "-";
+    }
+
+    private static string GetStageColor(
+        ApplicationStage stage)
+    {
+        return stage switch
+        {
+            ApplicationStage.RejectedBeforeInterview or
+            ApplicationStage.RejectedAfterInterview or
+            ApplicationStage.RejectedUnknown =>
+                "distribution-red",
+
+            ApplicationStage.InterviewScheduled or
+            ApplicationStage.InterviewCompleted or
+            ApplicationStage.TechnicalAssessment or
+            ApplicationStage.InterviewUnknown =>
+                "distribution-orange",
+
+            ApplicationStage.OfferReceived or
+            ApplicationStage.OfferAccepted =>
+                "distribution-green",
+
+            ApplicationStage.NotApplied or
+            ApplicationStage.Withdrawn or
+            ApplicationStage.OfferDeclined =>
+                "distribution-neutral",
+
+            _ => "distribution-blue"
+        };
     }
 }
