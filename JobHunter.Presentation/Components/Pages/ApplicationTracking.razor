@@ -1,0 +1,702 @@
+﻿@page "/applications"
+@page "/applications/job/{JobId:guid}"
+@rendermode InteractiveServer
+@inject JobHunterApiClient Api
+
+<PageTitle>Applications | JobHunter</PageTitle>
+
+<h1>Applications</h1>
+
+<p class="page-description">
+    Track your applications, interviews and responses.
+</p>
+
+@if (errorMessage is not null)
+{
+    <div class="alert-error" role="alert">
+        @errorMessage
+    </div>
+}
+
+@if (successMessage is not null)
+{
+    <div class="alert-success" role="status">
+        @successMessage
+    </div>
+}
+
+<section class="panel">
+
+    <div class="panel-header">
+        <h2>Select Job Posting</h2>
+
+        <a href="jobs" class="button-secondary">
+            Back to Jobs
+        </a>
+    </div>
+
+    <select value="@selectedJobId"
+            disabled="@isBusy"
+            @onchange="SelectJobAsync">
+
+        <option value="">Select a job...</option>
+
+        @foreach (var job in jobs)
+        {
+            <option value="@job.Id">
+                @job.Title | @job.DisplayCompany
+            </option>
+        }
+    </select>
+
+</section>
+
+@if (SelectedJob is not null)
+{
+    <section class="panel">
+
+        <div class="panel-header">
+
+            <div>
+                <h2>@SelectedJob.Title</h2>
+
+                <div class="text-muted">
+                    @SelectedJob.DisplayCompany |
+                    @SelectedJob.DisplayLocation
+                </div>
+            </div>
+
+            <span class="status-badge @ApplicationStageDisplay.GetCssClass(CurrentStage)">
+                @ApplicationStageDisplay.GetLabel(CurrentStage)
+            </span>
+
+        </div>
+
+        <div class="form-grid">
+
+            <div class="form-group">
+                <label>Application Stage</label>
+
+                <select @bind="selectedStage"
+                        disabled="@isBusy">
+
+                    @foreach (var stage in StageOptions)
+                    {
+                        <option value="@stage">
+                            @ApplicationStageDisplay.GetLabel(stage)
+                        </option>
+                    }
+
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Actual Event Date (optional)</label>
+
+                <input type="datetime-local"
+                       @bind="eventDate"
+                       disabled="@isBusy" />
+            </div>
+
+        </div>
+
+        <div class="form-group">
+            <label>Status change note</label>
+
+            <textarea rows="3"
+                      maxlength="2000"
+                      @bind="stageNote"
+                      disabled="@isBusy">
+            </textarea>
+        </div>
+
+        <div class="action-group tracking-actions">
+
+            <button class="button-primary"
+                    disabled="@isBusy"
+                    @onclick="SaveStageAsync">
+
+                @(application is null
+                    ? "Start Tracking"
+                    : "Update Stage")
+
+            </button>
+
+        </div>
+
+    </section>
+}
+
+@if (application is not null)
+{
+    <section class="panel">
+
+        <h2>Application Details</h2>
+
+        <div class="form-grid">
+
+            <div class="form-group">
+                <label>Contact Name</label>
+
+                <input @bind="contactName"
+                       maxlength="200"
+                       disabled="@isBusy" />
+            </div>
+
+            <div class="form-group">
+                <label>Contact Email</label>
+
+                <input type="email"
+                       @bind="contactEmail"
+                       maxlength="320"
+                       disabled="@isBusy" />
+            </div>
+
+            <div class="form-group">
+                <label>Next Action</label>
+
+                <input @bind="nextAction"
+                       maxlength="1000"
+                       disabled="@isBusy" />
+            </div>
+
+        </div>
+
+        <div class="form-group">
+
+            <label>Notes</label>
+
+            <textarea rows="5"
+                      maxlength="10000"
+                      @bind="notes"
+                      disabled="@isBusy">
+            </textarea>
+
+        </div>
+
+        <div class="tracking-actions">
+            <button class="button-primary"
+                    disabled="@isBusy"
+                    @onclick="SaveDetailsAsync">
+                Save Details
+            </button>
+        </div>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Application Dates</h2>
+
+        <div class="form-grid">
+
+            <div class="form-group">
+                <label>Applied At</label>
+                <input type="datetime-local"
+                       @bind="appliedAt"
+                       disabled="@isBusy" />
+            </div>
+
+            <div class="form-group">
+                <label>Response Received</label>
+                <input type="datetime-local"
+                       @bind="responseAt"
+                       disabled="@isBusy" />
+            </div>
+
+            <div class="form-group">
+                <label>Interview Scheduled</label>
+                <input type="datetime-local"
+                       @bind="interviewScheduledAt"
+                       disabled="@isBusy" />
+            </div>
+
+            <div class="form-group">
+                <label>Interview Completed</label>
+                <input type="datetime-local"
+                       @bind="interviewCompletedAt"
+                       disabled="@isBusy" />
+            </div>
+
+        </div>
+
+        <button class="button-primary"
+                disabled="@isBusy"
+                @onclick="SaveDatesAsync">
+            Save Dates
+        </button>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Application History (@history.Count)</h2>
+
+        @if (history.Count == 0)
+        {
+            <div class="empty-state">
+                No recorded stage changes.
+            </div>
+        }
+        else
+        {
+            <div class="application-timeline">
+
+                @foreach (var item in history)
+                {
+                    <div class="timeline-entry"
+                         @key="item.Id">
+
+                        <div class="timeline-dot"></div>
+
+                        <div class="timeline-content">
+
+                            <div class="timeline-heading">
+
+                                @if (item.FromStage.HasValue)
+                                {
+                                    <span class="text-muted">
+                                        @ApplicationStageDisplay.GetLabel(
+                                            item.FromStage.Value)
+                                        →
+                                    </span>
+                                }
+
+                                <span class="status-badge @ApplicationStageDisplay.GetCssClass(item.ToStage)">
+                                    @ApplicationStageDisplay.GetLabel(
+                                        item.ToStage)
+                                </span>
+
+                            </div>
+
+                            <div class="text-muted">
+                                Recorded: @FormatDate(item.ChangedAt)
+                            </div>
+
+                            <div class="text-muted">
+                                Event: @FormatDate(item.EventAt)
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(item.Note))
+                            {
+                                <p class="history-note">
+                                    @item.Note
+                                </p>
+                            }
+
+                        </div>
+
+                    </div>
+                }
+
+            </div>
+        }
+
+    </section>
+}
+
+<section class="panel">
+
+    <div class="panel-header">
+
+        <h2>Tracked Applications (@applications.Count)</h2>
+
+        <button class="button-secondary"
+                @onclick="RefreshAsync"
+                disabled="@isBusy">
+            Refresh
+        </button>
+
+    </div>
+
+    @if (applications.Count == 0)
+    {
+        <div class="empty-state">
+            No tracked applications.
+        </div>
+    }
+    else
+    {
+        <div class="table-container">
+
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>Position</th>
+                        <th>Company</th>
+                        <th>Stage</th>
+                        <th>Applied At</th>
+                        <th>Next Action</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var item in applications)
+                    {
+                        var job = jobs.FirstOrDefault(
+                            x => x.Id == item.JobPostingId);
+
+                        <tr @key="item.Id">
+
+                            <td>
+                                @(job?.Title ?? "Unknown job")
+                            </td>
+
+                            <td>
+                                @(job?.DisplayCompany ?? "Unknown company")
+                            </td>
+
+                            <td>
+                                <span class="status-badge @ApplicationStageDisplay.GetCssClass(item.Stage)">
+                                    @ApplicationStageDisplay.GetLabel(
+                                        item.Stage)
+                                </span>
+                            </td>
+
+                            <td>@FormatDate(item.AppliedAt)</td>
+
+                            <td>@(item.NextAction ?? "-")</td>
+
+                            <td>
+                                <button class="button-secondary"
+                                        disabled="@isBusy"
+                                        @onclick="() =>
+                                            LoadSelectedAsync(
+                                                item.JobPostingId)">
+Manage
+</button>
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+
+</section>
+
+@code {
+    [Parameter]
+    public Guid? JobId { get; set; }
+
+    private List<JobModel> jobs = new();
+
+    private List<JobApplicationModel> applications = new();
+
+    private List<ApplicationStatusHistoryModel> history = new();
+
+    private JobApplicationModel? application;
+
+    private Guid? selectedJobId;
+
+    private ApplicationStage selectedStage =
+        ApplicationStage.Applied;
+
+    private DateTime? eventDate;
+
+    private DateTime? appliedAt;
+    private DateTime? responseAt;
+    private DateTime? interviewScheduledAt;
+    private DateTime? interviewCompletedAt;
+
+    private string? stageNote;
+
+    private string? notes;
+    private string? contactName;
+    private string? contactEmail;
+    private string? nextAction;
+
+    private bool isBusy;
+
+    private string? errorMessage;
+    private string? successMessage;
+
+    private JobModel? SelectedJob =>
+        jobs.FirstOrDefault(x => x.Id == selectedJobId);
+
+    private ApplicationStage CurrentStage =>
+        application?.Stage ?? ApplicationStage.NotApplied;
+
+    private IEnumerable<ApplicationStage> StageOptions =>
+        Enum.GetValues<ApplicationStage>()
+            .Where(x =>
+                (x != ApplicationStage.RejectedUnknown &&
+                 x != ApplicationStage.InterviewUnknown) ||
+                x == CurrentStage);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await RunAsync(async () =>
+        {
+            await RefreshListsAsync();
+
+            selectedJobId = JobId;
+
+            await LoadApplicationCoreAsync();
+        });
+    }
+
+    private async Task SelectJobAsync(ChangeEventArgs args)
+    {
+        var value = args.Value?.ToString();
+
+        if (Guid.TryParse(value, out var id))
+        {
+            await LoadSelectedAsync(id);
+        }
+        else
+        {
+            await RunAsync(async () =>
+            {
+                selectedJobId = null;
+
+                await LoadApplicationCoreAsync();
+            });
+        }
+    }
+
+    private async Task LoadSelectedAsync(Guid id)
+    {
+        await RunAsync(async () =>
+        {
+            selectedJobId = id;
+
+            await LoadApplicationCoreAsync();
+        });
+    }
+
+    private async Task RefreshAsync()
+    {
+        await RunAsync(async () =>
+        {
+            await RefreshListsAsync();
+
+            await LoadApplicationCoreAsync();
+        });
+    }
+
+    private async Task RefreshListsAsync()
+    {
+        jobs = await Api.GetJobsAsync();
+
+        applications = await Api.GetApplicationsAsync();
+    }
+
+    private async Task LoadApplicationCoreAsync()
+    {
+        application = null;
+
+        history.Clear();
+
+        selectedStage = ApplicationStage.Applied;
+
+        eventDate = null;
+        stageNote = null;
+
+        notes = null;
+        nextAction = null;
+        contactName = null;
+        contactEmail = null;
+
+        appliedAt = null;
+        responseAt = null;
+        interviewScheduledAt = null;
+        interviewCompletedAt = null;
+
+        if (!selectedJobId.HasValue)
+            return;
+
+        application =
+            await Api.GetApplicationByJobIdAsync(
+                selectedJobId.Value);
+
+        if (application is null)
+            return;
+
+        selectedStage = application.Stage;
+
+        notes = application.Notes;
+        nextAction = application.NextAction;
+        contactName = application.ContactName;
+        contactEmail = application.ContactEmail;
+
+        appliedAt = ToLocalDate(application.AppliedAt);
+
+        responseAt =
+            ToLocalDate(application.ResponseReceivedAt);
+
+        interviewScheduledAt =
+            ToLocalDate(application.InterviewScheduledAt);
+
+        interviewCompletedAt =
+            ToLocalDate(application.InterviewCompletedAt);
+
+        history =
+            await Api.GetApplicationHistoryAsync(
+                application.Id);
+    }
+
+    private async Task SaveStageAsync()
+    {
+        if (!selectedJobId.HasValue)
+            return;
+
+        await RunAsync(async () =>
+        {
+            var actualDate = ToOffset(eventDate);
+
+            if (application is null)
+            {
+                var created =
+                    await Api.CreateApplicationAsync(
+                        new CreateJobApplicationModel(
+                            selectedJobId.Value,
+                            ApplicationStage.NotApplied));
+
+                application = created;
+            }
+
+            await Api.ChangeApplicationStageAsync(
+                application.Id,
+                new UpdateApplicationStageModel(
+                    selectedStage,
+                    actualDate,
+                    stageNote));
+
+            await RefreshListsAsync();
+
+            await LoadApplicationCoreAsync();
+
+            successMessage = "Application stage saved.";
+        });
+    }
+
+    private async Task SaveDetailsAsync()
+    {
+        if (application is null)
+            return;
+
+        await RunAsync(async () =>
+        {
+            await Api.UpdateApplicationDetailsAsync(
+                application.Id,
+                new UpdateApplicationDetailsModel(
+                    notes,
+                    nextAction,
+                    contactName,
+                    contactEmail));
+
+            await RefreshListsAsync();
+
+            await LoadApplicationCoreAsync();
+
+            successMessage = "Application details saved.";
+        });
+    }
+
+    private async Task SaveDatesAsync()
+    {
+        if (application is null)
+            return;
+
+        await RunAsync(async () =>
+        {
+            await Api.UpdateApplicationDatesAsync(
+                application.Id,
+                new UpdateApplicationDatesModel(
+                    ToOffset(appliedAt),
+                    ToOffset(responseAt),
+                    ToOffset(interviewScheduledAt),
+                    ToOffset(interviewCompletedAt)));
+
+            await RefreshListsAsync();
+
+            await LoadApplicationCoreAsync();
+
+            successMessage = "Application dates saved.";
+        });
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        if (isBusy)
+            return;
+
+        isBusy = true;
+
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            await action();
+        }
+        catch (ArgumentException)
+        {
+            errorMessage =
+                "Invalid date or input. Check your values.";
+        }
+        catch (HttpRequestException exception)
+            when (exception.StatusCode ==
+                System.Net.HttpStatusCode.Conflict)
+        {
+            errorMessage =
+                "An application already exists. Refresh the page.";
+        }
+        catch (HttpRequestException exception)
+            when (exception.StatusCode ==
+                System.Net.HttpStatusCode.BadRequest)
+        {
+            errorMessage =
+                "Invalid application data. Check your dates and inputs.";
+        }
+        catch (Exception)
+        {
+            errorMessage =
+                "The operation could not be completed. Refresh and check the API.";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private static string FormatDate(DateTimeOffset? date)
+    {
+        return date?.ToLocalTime()
+            .ToString("yyyy-MM-dd HH:mm") ?? "-";
+    }
+
+    private static DateTime? ToLocalDate(DateTimeOffset? date)
+    {
+        return date?.LocalDateTime;
+    }
+
+    private static DateTimeOffset? ToOffset(DateTime? date)
+    {
+        if (!date.HasValue)
+            return null;
+
+        var local = DateTime.SpecifyKind(
+            date.Value,
+            DateTimeKind.Unspecified);
+
+        if (TimeZoneInfo.Local.IsInvalidTime(local) ||
+            TimeZoneInfo.Local.IsAmbiguousTime(local))
+        {
+            throw new ArgumentException(
+                "The local date is invalid or ambiguous.");
+        }
+
+        return new DateTimeOffset(
+            local,
+            TimeZoneInfo.Local.GetUtcOffset(local));
+    }
+}

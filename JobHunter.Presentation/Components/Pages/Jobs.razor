@@ -28,9 +28,7 @@
 
     <div class="stat-card">
         <div class="stat-label">Active Jobs</div>
-        <div class="stat-value">
-            @ActiveJobs.Count
-        </div>
+        <div class="stat-value">@ActiveJobs.Count</div>
     </div>
 
     <div class="stat-card">
@@ -71,15 +69,20 @@
 
         <div class="action-group">
 
+            <a href="applications"
+               class="button-primary">
+                Applications
+            </a>
+
             <button class="button-secondary"
-                    @onclick="ResetFilters"
-                    disabled="@isBusy">
+                    disabled="@isBusy"
+                    @onclick="ResetFilters">
                 Reset
             </button>
 
             <button class="button-secondary"
-                    @onclick="LoadAsync"
-                    disabled="@isBusy">
+                    disabled="@isBusy"
+                    @onclick="LoadAsync">
                 Refresh
             </button>
 
@@ -90,29 +93,26 @@
     <div class="form-grid">
 
         <div class="form-group">
-
             <label>Search</label>
 
             <input placeholder="Title, company, location..."
                    @bind="searchText"
                    @bind:event="oninput" />
-
         </div>
 
         <div class="form-group">
 
-            <label>Application Status</label>
+            <label>Application Stage</label>
 
-            <select @bind="selectedStatus">
+            <select @bind="selectedStage">
 
-                <option value="">
-                    All statuses
-                </option>
+                <option value="">All stages</option>
 
-                @foreach (var status in StatusOptions)
+                @foreach (var stage in
+                    Enum.GetValues<ApplicationStage>())
                 {
-                    <option value="@status">
-                        @status
+                    <option value="@stage">
+                        @ApplicationStageDisplay.GetLabel(stage)
                     </option>
                 }
 
@@ -125,19 +125,9 @@
             <label>Viewing Status</label>
 
             <select @bind="viewFilter">
-
-                <option value="all">
-                    All jobs
-                </option>
-
-                <option value="unread">
-                    Unread
-                </option>
-
-                <option value="viewed">
-                    Viewed
-                </option>
-
+                <option value="all">All jobs</option>
+                <option value="unread">Unread</option>
+                <option value="viewed">Viewed</option>
             </select>
 
         </div>
@@ -147,30 +137,18 @@
     <div class="action-group">
 
         <label class="checkbox-label">
-
-            <input type="checkbox"
-                   @bind="savedOnly" />
-
+            <input type="checkbox" @bind="savedOnly" />
             Saved only
-
         </label>
 
         <label class="checkbox-label">
-
-            <input type="checkbox"
-                   @bind="showIgnored" />
-
+            <input type="checkbox" @bind="showIgnored" />
             Include ignored
-
         </label>
 
         <label class="checkbox-label">
-
-            <input type="checkbox"
-                   @bind="showArchived" />
-
+            <input type="checkbox" @bind="showArchived" />
             Include archived
-
         </label>
 
     </div>
@@ -180,11 +158,7 @@
 <section class="panel">
 
     <div class="panel-header">
-
-        <h2>
-            Job Results (@FilteredJobs.Count)
-        </h2>
-
+        <h2>Job Results (@FilteredJobs.Count)</h2>
     </div>
 
     @if (FilteredJobs.Count == 0)
@@ -200,23 +174,23 @@
             <table class="data-table job-tracking-table">
 
                 <thead>
-
                     <tr>
                         <th>Position</th>
                         <th>Company</th>
                         <th>Location</th>
                         <th>Viewing Status</th>
-                        <th>Application Status</th>
+                        <th>Application Stage</th>
                         <th>Discovered</th>
                         <th>Actions</th>
                     </tr>
-
                 </thead>
 
                 <tbody>
 
                     @foreach (var job in FilteredJobs)
                     {
+                        var stage = GetStage(job.Id);
+
                         <tr @key="job.Id"
                             class="@GetRowClass(job)">
 
@@ -266,28 +240,28 @@
 
                                 @foreach (var source in job.Sources)
                                 {
-                                    @if (IsSafeUrl(source.OriginalUrl))
+                                    if (IsSafeUrl(source.OriginalUrl))
                                     {
                                         <div>
 
-                                            @if (isBusy)
-                                            {
-                                                <span class="text-muted">
-                                                    Open @source.SourceType
-                                                </span>
-                                            }
-                                            else
+                                            @if (!isBusy)
                                             {
                                                 <a class="job-source"
                                                    href="@source.OriginalUrl"
                                                    target="_blank"
                                                    rel="noopener noreferrer"
                                                    @onclick="() =>
-                                                       RecordOpenAsync(job.Id)">
-
+                                                       SetViewedAsync(
+                                                           job.Id,
+                                                           true)">
 Open @source.SourceType
-
 </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">
+                                                    Open @source.SourceType
+                                                </span>
                                             }
 
                                         </div>
@@ -296,13 +270,9 @@ Open @source.SourceType
 
                             </td>
 
-                            <td>
-                                @job.DisplayCompany
-                            </td>
+                            <td>@job.DisplayCompany</td>
 
-                            <td>
-                                @job.DisplayLocation
-                            </td>
+                            <td>@job.DisplayLocation</td>
 
                             <td>
 
@@ -319,13 +289,10 @@ Open @source.SourceType
                                 @if (job.LastViewedAt.HasValue)
                                 {
                                     <div class="text-muted viewing-date">
-
                                         Last viewed:
-
                                         @(job.LastViewedAt.Value
                                             .ToLocalTime()
                                             .ToString("yyyy-MM-dd HH:mm"))
-
                                     </div>
                                 }
 
@@ -333,29 +300,23 @@ Open @source.SourceType
 
                             <td>
 
-                                <select value="@job.DisplayStatus"
-                                        disabled="@isBusy"
-                                        @onchange="e => ChangeStatusAsync(
-                                            job.Id,
-                                            e.Value?.ToString())">
+                                <span class="status-badge @ApplicationStageDisplay.GetCssClass(stage)">
+                                    @ApplicationStageDisplay.GetLabel(stage)
+                                </span>
 
-                                    @foreach (var status in StatusOptions)
-                                    {
-                                        <option value="@status">
-                                            @status
-                                        </option>
-                                    }
-
-                                </select>
+                                <div class="viewing-date">
+                                    <a class="job-source"
+                                       href="@($"applications/job/{job.Id}")">
+                                        Manage Application
+                                    </a>
+                                </div>
 
                             </td>
 
                             <td>
-
                                 @(job.DiscoveredAt
                                     .ToLocalTime()
                                     .ToString("yyyy-MM-dd"))
-
                             </td>
 
                             <td>
@@ -376,8 +337,8 @@ Open @source.SourceType
                                     </button>
 
                                     <button class="@(job.IsSaved
-                                                ? "button-primary"
-                                                : "button-secondary")"
+                                            ? "button-primary"
+                                            : "button-secondary")"
                                             disabled="@isBusy"
                                             @onclick="() =>
                                                 SetSavedAsync(
@@ -441,38 +402,29 @@ Archive
 @code {
     private List<JobModel> jobs = new();
 
+    private Dictionary<Guid, ApplicationStage> stages = new();
+
     private string searchText = string.Empty;
 
-    private string selectedStatus = string.Empty;
+    private string selectedStage = string.Empty;
 
     private string viewFilter = "all";
 
     private bool savedOnly;
-
     private bool showIgnored;
-
     private bool showArchived;
-
     private bool isBusy;
 
     private string? errorMessage;
 
-    private static readonly ApplicationStatus[]
-        StatusOptions =
-            Enum.GetValues<ApplicationStatus>()
-                .Where(x => x != ApplicationStatus.Saved)
-                .ToArray();
-
     private List<JobModel> ActiveJobs =>
-        jobs
-            .Where(x =>
-                !x.IsArchived &&
-                !x.IsIgnored)
+        jobs.Where(x =>
+            !x.IsArchived &&
+            !x.IsIgnored)
             .ToList();
 
     private List<JobModel> FilteredJobs =>
         jobs
-
             .Where(x =>
                 showArchived || !x.IsArchived)
 
@@ -491,8 +443,8 @@ Archive
                 })
 
             .Where(x =>
-                string.IsNullOrWhiteSpace(selectedStatus) ||
-                x.DisplayStatus.ToString() == selectedStatus)
+                string.IsNullOrWhiteSpace(selectedStage) ||
+                GetStage(x.Id).ToString() == selectedStage)
 
             .Where(x =>
                 string.IsNullOrWhiteSpace(searchText) ||
@@ -514,113 +466,95 @@ Archive
 
     private async Task LoadAsync()
     {
-        await RunAsync(async () =>
-        {
-            jobs = await Api.GetJobsAsync();
-        });
+        await RunAsync(RefreshDataAsync);
+    }
+
+    private async Task RefreshDataAsync()
+    {
+        var newJobs = await Api.GetJobsAsync();
+
+        var applications =
+            await Api.GetApplicationsAsync();
+
+        var newStages = applications.ToDictionary(
+            x => x.JobPostingId,
+            x => x.Stage);
+
+        jobs = newJobs;
+
+        stages = newStages;
+    }
+
+    private ApplicationStage GetStage(Guid jobId)
+    {
+        return stages.TryGetValue(jobId, out var stage)
+            ? stage
+            : ApplicationStage.NotApplied;
     }
 
     private void ResetFilters()
     {
         searchText = string.Empty;
-
-        selectedStatus = string.Empty;
-
+        selectedStage = string.Empty;
         viewFilter = "all";
-
         savedOnly = false;
-
         showIgnored = false;
-
         showArchived = false;
     }
 
-    private Task RecordOpenAsync(Guid id)
-    {
-        return SetViewedAsync(id, true);
-    }
-
-    private async Task SetViewedAsync(
+    private Task SetViewedAsync(
         Guid id,
-        bool isViewed)
+        bool viewed)
     {
-        await RunAsync(async () =>
+        return RunAsync(async () =>
         {
-            await Api.SetJobViewedAsync(
-                id,
-                isViewed);
+            await Api.SetJobViewedAsync(id, viewed);
 
-            jobs = await Api.GetJobsAsync();
+            await RefreshDataAsync();
         });
     }
 
-    private async Task SetSavedAsync(
+    private Task SetSavedAsync(
         Guid id,
-        bool isSaved)
+        bool saved)
     {
-        await RunAsync(async () =>
+        return RunAsync(async () =>
         {
-            await Api.SetJobSavedAsync(
-                id,
-                isSaved);
+            await Api.SetJobSavedAsync(id, saved);
 
-            jobs = await Api.GetJobsAsync();
+            await RefreshDataAsync();
         });
     }
 
-    private async Task SetIgnoredAsync(
+    private Task SetIgnoredAsync(
         Guid id,
-        bool isIgnored)
+        bool ignored)
     {
-        await RunAsync(async () =>
+        return RunAsync(async () =>
         {
-            await Api.SetJobIgnoredAsync(
-                id,
-                isIgnored);
+            await Api.SetJobIgnoredAsync(id, ignored);
 
-            jobs = await Api.GetJobsAsync();
+            await RefreshDataAsync();
         });
     }
 
-    private async Task ChangeStatusAsync(
-        Guid id,
-        string? value)
+    private Task ArchiveAsync(Guid id)
     {
-        if (!Enum.TryParse<ApplicationStatus>(
-                value,
-                out var status) ||
-            !StatusOptions.Contains(status))
-        {
-            return;
-        }
-
-        await RunAsync(async () =>
-        {
-            await Api.UpdateJobStatusAsync(
-                id,
-                status);
-
-            jobs = await Api.GetJobsAsync();
-        });
-    }
-
-    private async Task ArchiveAsync(Guid id)
-    {
-        await RunAsync(async () =>
+        return RunAsync(async () =>
         {
             await Api.ArchiveJobAsync(id);
 
-            jobs = await Api.GetJobsAsync();
+            await RefreshDataAsync();
         });
     }
 
-    private async Task RestoreAsync(Guid id)
+    private Task RestoreAsync(Guid id)
     {
-        await RunAsync(async () =>
+        return RunAsync(async () =>
         {
             await Api.RestoreJobAsync(id);
 
-            jobs = await Api.GetJobsAsync();
+            await RefreshDataAsync();
         });
     }
 
@@ -640,8 +574,8 @@ Archive
         catch (Exception)
         {
             errorMessage =
-                "The operation failed or could not be refreshed. " +
-                "Check the API connection and refresh the page.";
+                "The operation could not be completed. " +
+                "Refresh and check the API.";
         }
         finally
         {
@@ -679,10 +613,10 @@ Archive
                    url,
                    UriKind.Absolute,
                    out var uri)
-               &&
-               (
-                   uri.Scheme == Uri.UriSchemeHttps ||
-                   uri.Scheme == Uri.UriSchemeHttp
-               );
+            &&
+            (
+                uri.Scheme == Uri.UriSchemeHttps ||
+                uri.Scheme == Uri.UriSchemeHttp
+            );
     }
 }

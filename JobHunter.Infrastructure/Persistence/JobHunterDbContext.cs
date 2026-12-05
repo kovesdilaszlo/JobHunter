@@ -22,6 +22,10 @@ public sealed class JobHunterDbContext : DbContext
     public DbSet<JobApplication> JobApplications =>
         Set<JobApplication>();
 
+    public DbSet<ApplicationStatusHistory>
+        ApplicationStatusHistories =>
+            Set<ApplicationStatusHistory>();
+
     public DbSet<JobSearchProfile> JobSearchProfiles =>
         Set<JobSearchProfile>();
 
@@ -39,34 +43,31 @@ public sealed class JobHunterDbContext : DbContext
         modelBuilder.ApplyConfigurationsFromAssembly(
             typeof(JobHunterDbContext).Assembly);
 
+        // SQLite compatibility for integration tests.
+
         if (Database.ProviderName ==
             "Microsoft.EntityFrameworkCore.Sqlite")
         {
-            ConfigureSqlite(modelBuilder);
-        }
-    }
+            var converter =
+                new ValueConverter<DateTimeOffset, long>(
+                    value => value.UtcDateTime.Ticks,
+                    value => new DateTimeOffset(
+                        value,
+                        TimeSpan.Zero));
 
-    private static void ConfigureSqlite(
-        ModelBuilder modelBuilder)
-    {
-        var converter =
-            new ValueConverter<DateTimeOffset, long>(
-                value => value.UtcDateTime.Ticks,
-                value => new DateTimeOffset(
-                    value, TimeSpan.Zero));
-
-        foreach (var entityType in
-                 modelBuilder.Model.GetEntityTypes())
-        {
-            foreach (var property in
-                     entityType.GetProperties())
+            foreach (var entityType in
+                modelBuilder.Model.GetEntityTypes())
             {
-                if (property.ClrType ==
-                        typeof(DateTimeOffset) ||
-                    property.ClrType ==
-                        typeof(DateTimeOffset?))
+                foreach (var property in
+                    entityType.GetProperties())
                 {
-                    property.SetValueConverter(converter);
+                    if (property.ClrType ==
+                            typeof(DateTimeOffset) ||
+                        property.ClrType ==
+                            typeof(DateTimeOffset?))
+                    {
+                        property.SetValueConverter(converter);
+                    }
                 }
             }
         }

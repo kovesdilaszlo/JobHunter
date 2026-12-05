@@ -11,19 +11,29 @@ public sealed class JobsController : ControllerBase
 {
     private readonly IJobService _jobService;
 
-    public JobsController(IJobService jobService)
+    private readonly IJobApplicationService
+        _applicationService;
+
+    public JobsController(
+        IJobService jobService,
+        IJobApplicationService applicationService)
     {
-        _jobService = jobService;
+        _jobService = jobService
+            ?? throw new ArgumentNullException(
+                nameof(jobService));
+
+        _applicationService = applicationService
+            ?? throw new ArgumentNullException(
+                nameof(applicationService));
     }
 
     [HttpGet]
     public async Task<IActionResult> GetAll(
         CancellationToken cancellationToken)
     {
-        var jobs = await _jobService.GetAllAsync(
-            cancellationToken);
-
-        return Ok(jobs);
+        return Ok(
+            await _jobService.GetAllAsync(
+                cancellationToken));
     }
 
     [HttpGet("{id:guid}")]
@@ -31,28 +41,29 @@ public sealed class JobsController : ControllerBase
         Guid id,
         CancellationToken cancellationToken)
     {
-        var job = await _jobService.GetByIdAsync(
-            id,
-            cancellationToken);
+        var job =
+            await _jobService.GetByIdAsync(
+                id,
+                cancellationToken);
 
-        return job is null
-            ? NotFound()
-            : Ok(job);
+        if (job is null)
+            return NotFound();
+
+        return Ok(job);
     }
 
     [HttpPost]
     public async Task<IActionResult> Create(
-        CreateJobRequest request,
+        [FromBody] CreateJobRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await _jobService.CreateAsync(
-            request,
-            cancellationToken);
+        var result =
+            await _jobService.CreateAsync(
+                request,
+                cancellationToken);
 
         if (!result.WasCreated)
-        {
             return Ok(result);
-        }
 
         return CreatedAtAction(
             nameof(GetById),
@@ -61,20 +72,22 @@ public sealed class JobsController : ControllerBase
     }
 
     [HttpPatch("{id:guid}/status")]
-    public async Task<IActionResult> UpdateStatus(
+    public async Task<IActionResult> ChangeStatus(
         Guid id,
-        UpdateJobStatusRequest request,
+        [FromBody] UpdateJobStatusRequest request,
         CancellationToken cancellationToken)
     {
         var updated =
-            await _jobService.ChangeStatusAsync(
-                id,
-                request.Status,
-                cancellationToken);
+            await _applicationService
+                .ChangeLegacyStatusAsync(
+                    id,
+                    request.Status,
+                    cancellationToken);
 
-        return updated
-            ? NoContent()
-            : NotFound();
+        if (!updated)
+            return NotFound();
+
+        return NoContent();
     }
 
     [HttpPatch("{id:guid}/archive")]
@@ -82,13 +95,15 @@ public sealed class JobsController : ControllerBase
         Guid id,
         CancellationToken cancellationToken)
     {
-        var updated = await _jobService.ArchiveAsync(
-            id,
-            cancellationToken);
+        var updated =
+            await _jobService.ArchiveAsync(
+                id,
+                cancellationToken);
 
-        return updated
-            ? NoContent()
-            : NotFound();
+        if (!updated)
+            return NotFound();
+
+        return NoContent();
     }
 
     [HttpPatch("{id:guid}/restore")]
@@ -96,12 +111,14 @@ public sealed class JobsController : ControllerBase
         Guid id,
         CancellationToken cancellationToken)
     {
-        var updated = await _jobService.RestoreAsync(
-            id,
-            cancellationToken);
+        var updated =
+            await _jobService.RestoreAsync(
+                id,
+                cancellationToken);
 
-        return updated
-            ? NoContent()
-            : NotFound();
+        if (!updated)
+            return NotFound();
+
+        return NoContent();
     }
 }

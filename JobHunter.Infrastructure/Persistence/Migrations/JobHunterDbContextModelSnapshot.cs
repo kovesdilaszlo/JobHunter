@@ -50,13 +50,57 @@ namespace JobHunter.Infrastructure.Persistence.Migrations
                     b.ToTable("ApiQuotaUsages", (string)null);
                 });
 
+            modelBuilder.Entity("JobHunter.Domain.Entities.ApplicationStatusHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("EventAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("FromStage")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("ToStage")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId", "ChangedAt");
+
+                    b.ToTable("ApplicationStatusHistories", (string)null);
+                });
+
             modelBuilder.Entity("JobHunter.Domain.Entities.JobApplication", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset?>("AppliedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ContactEmail")
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
+
+                    b.Property<string>("ContactName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset?>("InterviewCompletedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("InterviewScheduledAt")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<Guid>("JobPostingId")
@@ -65,13 +109,25 @@ namespace JobHunter.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("LastUpdatedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("NextAction")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("ResponseReceivedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Stage")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("JobPostingId")
                         .IsUnique();
+
+                    b.HasIndex("Stage");
 
                     b.ToTable("JobApplications", (string)null);
                 });
@@ -283,6 +339,15 @@ namespace JobHunter.Infrastructure.Persistence.Migrations
                     b.HasIndex("Status");
 
                     b.ToTable("SearchExecutions", (string)null);
+                });
+
+            modelBuilder.Entity("JobHunter.Domain.Entities.ApplicationStatusHistory", b =>
+                {
+                    b.HasOne("JobHunter.Domain.Entities.JobApplication", null)
+                        .WithMany()
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("JobHunter.Domain.Entities.JobApplication", b =>

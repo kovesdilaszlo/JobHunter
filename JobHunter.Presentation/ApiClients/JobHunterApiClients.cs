@@ -16,158 +16,205 @@ public sealed class JobHunterApiClient
                 nameof(httpClient));
     }
 
+    // =========================
     // Job postings
+    // =========================
 
-    public async Task<List<JobModel>> GetJobsAsync(
+    public Task<List<JobModel>> GetJobsAsync(
         CancellationToken cancellationToken = default)
     {
-        return await _httpClient
-            .GetFromJsonAsync<List<JobModel>>(
-                "api/jobs",
-                cancellationToken)
-            ?? new List<JobModel>();
-    }
-
-    public async Task<JobModel?> GetJobByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default)
-    {
-        using var response =
-            await _httpClient.GetAsync(
-                $"api/jobs/{id}",
-                cancellationToken);
-
-        if (response.StatusCode == HttpStatusCode.NotFound)
-            return null;
-
-        return await ReadRequiredAsync<JobModel>(
-            response,
+        return GetListAsync<JobModel>(
+            "api/jobs",
             cancellationToken);
     }
 
-    public async Task UpdateJobStatusAsync(
+    public Task<JobModel?> GetJobByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        return GetOptionalAsync<JobModel>(
+            $"api/jobs/{id}",
+            cancellationToken);
+    }
+
+    public Task UpdateJobStatusAsync(
         Guid id,
         ApplicationStatus status,
         CancellationToken cancellationToken = default)
     {
-        var request =
-            new UpdateJobStatusModel(status);
-
-        using var response =
-            await _httpClient.PatchAsJsonAsync(
-                $"api/jobs/{id}/status",
-                request,
-                cancellationToken);
-
-        response.EnsureSuccessStatusCode();
+        return PatchAsync(
+            $"api/jobs/{id}/status",
+            new UpdateJobStatusModel(status),
+            cancellationToken);
     }
 
-    public async Task ArchiveJobAsync(
+    public Task ArchiveJobAsync(
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        using var response =
-            await _httpClient.PatchAsync(
-                $"api/jobs/{id}/archive",
-                null,
-                cancellationToken);
-
-        response.EnsureSuccessStatusCode();
+        return PatchWithoutBodyAsync(
+            $"api/jobs/{id}/archive",
+            cancellationToken);
     }
 
-    public async Task RestoreJobAsync(
+    public Task RestoreJobAsync(
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        using var response =
-            await _httpClient.PatchAsync(
-                $"api/jobs/{id}/restore",
-                null,
-                cancellationToken);
-
-        response.EnsureSuccessStatusCode();
+        return PatchWithoutBodyAsync(
+            $"api/jobs/{id}/restore",
+            cancellationToken);
     }
 
+    // =========================
     // Job interactions
+    // =========================
 
-    public async Task SetJobViewedAsync(
+    public Task SetJobViewedAsync(
         Guid id,
         bool isViewed,
         CancellationToken cancellationToken = default)
     {
-        var request =
-            new UpdateJobViewedModel(isViewed);
-
-        using var response =
-            await _httpClient.PatchAsJsonAsync(
-                $"api/jobs/{id}/viewed",
-                request,
-                cancellationToken);
-
-        response.EnsureSuccessStatusCode();
+        return PatchAsync(
+            $"api/jobs/{id}/viewed",
+            new UpdateJobViewedModel(isViewed),
+            cancellationToken);
     }
 
-    public async Task SetJobSavedAsync(
+    public Task SetJobSavedAsync(
         Guid id,
         bool isSaved,
         CancellationToken cancellationToken = default)
     {
-        var request =
-            new UpdateJobSavedModel(isSaved);
-
-        using var response =
-            await _httpClient.PatchAsJsonAsync(
-                $"api/jobs/{id}/saved",
-                request,
-                cancellationToken);
-
-        response.EnsureSuccessStatusCode();
+        return PatchAsync(
+            $"api/jobs/{id}/saved",
+            new UpdateJobSavedModel(isSaved),
+            cancellationToken);
     }
 
-    public async Task SetJobIgnoredAsync(
+    public Task SetJobIgnoredAsync(
         Guid id,
         bool isIgnored,
         CancellationToken cancellationToken = default)
     {
-        var request =
-            new UpdateJobIgnoredModel(isIgnored);
+        return PatchAsync(
+            $"api/jobs/{id}/ignored",
+            new UpdateJobIgnoredModel(isIgnored),
+            cancellationToken);
+    }
 
+    // =========================
+    // Applications
+    // =========================
+
+    public Task<List<JobApplicationModel>>
+        GetApplicationsAsync(
+            CancellationToken cancellationToken = default)
+    {
+        return GetListAsync<JobApplicationModel>(
+            "api/applications",
+            cancellationToken);
+    }
+
+    public Task<JobApplicationModel?>
+        GetApplicationByIdAsync(
+            Guid id,
+            CancellationToken cancellationToken = default)
+    {
+        return GetOptionalAsync<JobApplicationModel>(
+            $"api/applications/{id}",
+            cancellationToken);
+    }
+
+    public Task<JobApplicationModel?>
+        GetApplicationByJobIdAsync(
+            Guid jobPostingId,
+            CancellationToken cancellationToken = default)
+    {
+        return GetOptionalAsync<JobApplicationModel>(
+            $"api/applications/job/{jobPostingId}",
+            cancellationToken);
+    }
+
+    public async Task<JobApplicationModel>
+        CreateApplicationAsync(
+            CreateJobApplicationModel request,
+            CancellationToken cancellationToken = default)
+    {
         using var response =
-            await _httpClient.PatchAsJsonAsync(
-                $"api/jobs/{id}/ignored",
+            await _httpClient.PostAsJsonAsync(
+                "api/applications",
                 request,
                 cancellationToken);
 
-        response.EnsureSuccessStatusCode();
+        return await ReadRequiredAsync<
+            JobApplicationModel>(
+                response,
+                cancellationToken);
     }
 
-    // Search profiles
+    public Task ChangeApplicationStageAsync(
+        Guid id,
+        UpdateApplicationStageModel request,
+        CancellationToken cancellationToken = default)
+    {
+        return PatchAsync(
+            $"api/applications/{id}/stage",
+            request,
+            cancellationToken);
+    }
 
-    public async Task<List<SearchProfileModel>>
+    public Task UpdateApplicationDetailsAsync(
+        Guid id,
+        UpdateApplicationDetailsModel request,
+        CancellationToken cancellationToken = default)
+    {
+        return PatchAsync(
+            $"api/applications/{id}/details",
+            request,
+            cancellationToken);
+    }
+
+    public Task UpdateApplicationDatesAsync(
+        Guid id,
+        UpdateApplicationDatesModel request,
+        CancellationToken cancellationToken = default)
+    {
+        return PatchAsync(
+            $"api/applications/{id}/dates",
+            request,
+            cancellationToken);
+    }
+
+    public Task<List<ApplicationStatusHistoryModel>>
+        GetApplicationHistoryAsync(
+            Guid id,
+            CancellationToken cancellationToken = default)
+    {
+        return GetListAsync<ApplicationStatusHistoryModel>(
+            $"api/applications/{id}/history",
+            cancellationToken);
+    }
+
+    // =========================
+    // Search profiles
+    // =========================
+
+    public Task<List<SearchProfileModel>>
         GetSearchProfilesAsync(
             CancellationToken cancellationToken = default)
     {
-        return await _httpClient
-            .GetFromJsonAsync<List<SearchProfileModel>>(
-                "api/search-profiles",
-                cancellationToken)
-            ?? new List<SearchProfileModel>();
+        return GetListAsync<SearchProfileModel>(
+            "api/search-profiles",
+            cancellationToken);
     }
 
-    public async Task<SearchProfileModel?> GetProfileByIdAsync(
+    public Task<SearchProfileModel?> GetProfileByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        using var response =
-            await _httpClient.GetAsync(
-                $"api/search-profiles/{id}",
-                cancellationToken);
-
-        if (response.StatusCode == HttpStatusCode.NotFound)
-            return null;
-
-        return await ReadRequiredAsync<SearchProfileModel>(
-            response,
+        return GetOptionalAsync<SearchProfileModel>(
+            $"api/search-profiles/{id}",
             cancellationToken);
     }
 
@@ -200,25 +247,21 @@ public sealed class JobHunterApiClient
         response.EnsureSuccessStatusCode();
     }
 
-    public async Task SetProfileEnabledAsync(
+    public Task SetProfileEnabledAsync(
         Guid id,
         bool isEnabled,
         CancellationToken cancellationToken = default)
     {
-        var action = isEnabled
-            ? "enable"
-            : "disable";
+        var action = isEnabled ? "enable" : "disable";
 
-        using var response =
-            await _httpClient.PatchAsync(
-                $"api/search-profiles/{id}/{action}",
-                null,
-                cancellationToken);
-
-        response.EnsureSuccessStatusCode();
+        return PatchWithoutBodyAsync(
+            $"api/search-profiles/{id}/{action}",
+            cancellationToken);
     }
 
+    // =========================
     // Search execution
+    // =========================
 
     public async Task<SearchExecutionModel> StartSearchAsync(
         StartSearchModel request,
@@ -235,37 +278,29 @@ public sealed class JobHunterApiClient
             cancellationToken);
     }
 
-    public async Task<List<SearchExecutionModel>>
+    public Task<List<SearchExecutionModel>>
         GetSearchHistoryAsync(
             int count = 50,
             CancellationToken cancellationToken = default)
     {
-        return await _httpClient
-            .GetFromJsonAsync<List<SearchExecutionModel>>(
-                $"api/search-executions?count={count}",
-                cancellationToken)
-            ?? new List<SearchExecutionModel>();
+        return GetListAsync<SearchExecutionModel>(
+            $"api/search-executions?count={count}",
+            cancellationToken);
     }
 
-    public async Task<SearchExecutionModel?>
+    public Task<SearchExecutionModel?>
         GetSearchExecutionAsync(
             Guid id,
             CancellationToken cancellationToken = default)
     {
-        using var response =
-            await _httpClient.GetAsync(
-                $"api/search-executions/{id}",
-                cancellationToken);
-
-        if (response.StatusCode == HttpStatusCode.NotFound)
-            return null;
-
-        return await ReadRequiredAsync<SearchExecutionModel>(
-            response,
+        return GetOptionalAsync<SearchExecutionModel>(
+            $"api/search-executions/{id}",
             cancellationToken);
     }
 
+    // =========================
     // API quota
+    // =========================
 
     public async Task<ApiQuotaModel> GetQuotaAsync(
         CancellationToken cancellationToken = default)
@@ -278,7 +313,64 @@ public sealed class JobHunterApiClient
                 "The API returned no quota information.");
     }
 
-    // Response handling
+    // =========================
+    // HTTP helpers
+    // =========================
+
+    private async Task<List<T>> GetListAsync<T>(
+        string url,
+        CancellationToken cancellationToken)
+    {
+        return await _httpClient.GetFromJsonAsync<List<T>>(
+            url,
+            cancellationToken)
+            ?? new List<T>();
+    }
+
+    private async Task<T?> GetOptionalAsync<T>(
+        string url,
+        CancellationToken cancellationToken)
+        where T : class
+    {
+        using var response =
+            await _httpClient.GetAsync(
+                url,
+                cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+
+        return await ReadRequiredAsync<T>(
+            response,
+            cancellationToken);
+    }
+
+    private async Task PatchAsync<T>(
+        string url,
+        T request,
+        CancellationToken cancellationToken)
+    {
+        using var response =
+            await _httpClient.PatchAsJsonAsync(
+                url,
+                request,
+                cancellationToken);
+
+        response.EnsureSuccessStatusCode();
+    }
+
+    private async Task PatchWithoutBodyAsync(
+        string url,
+        CancellationToken cancellationToken)
+    {
+        using var response =
+            await _httpClient.PatchAsync(
+                url,
+                null,
+                cancellationToken);
+
+        response.EnsureSuccessStatusCode();
+    }
 
     private static async Task<T> ReadRequiredAsync<T>(
         HttpResponseMessage response,

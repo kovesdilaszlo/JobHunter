@@ -5,24 +5,34 @@ using JobHunter.Application.Interfaces;
 using JobHunter.Application.Services;
 using JobHunter.Infrastructure;
 using JobHunter.Infrastructure.Concurrency;
+using JobHunter.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ==============================
 // API configuration
+// ==============================
 
 builder.Services.AddControllers();
 
 builder.Services.AddProblemDetails();
 
-builder.Services
-    .AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddExceptionHandler<
+    GlobalExceptionHandler>();
 
+// ==============================
 // Infrastructure
+// ==============================
 
 builder.Services.AddInfrastructure(
     builder.Configuration);
+builder.Services.AddScoped<
+    IJobApplicationRepository,
+    JobApplicationRepository>();
 
+// ==============================
 // Application services
+// ==============================
 
 builder.Services.AddScoped<
     IJobService,
@@ -33,6 +43,10 @@ builder.Services.AddScoped<
     JobInteractionService>();
 
 builder.Services.AddScoped<
+    IJobApplicationService,
+    JobApplicationService>();
+
+builder.Services.AddScoped<
     IDuplicateDetectionService,
     DuplicateDetectionService>();
 
@@ -40,7 +54,9 @@ builder.Services.AddScoped<
     IJobSearchProfileService,
     JobSearchProfileService>();
 
+// ==============================
 // Import concurrency
+// ==============================
 
 builder.Services.AddSingleton<
     IJobImportLock,
@@ -51,13 +67,15 @@ builder.Services.AddScoped<JobImportService>();
 builder.Services.AddScoped<IJobImportService>(
     serviceProvider =>
         new SynchronizedJobImportService(
-            serviceProvider
-                .GetRequiredService<JobImportService>(),
+            serviceProvider.GetRequiredService<
+                JobImportService>(),
 
-            serviceProvider
-                .GetRequiredService<IJobImportLock>()));
+            serviceProvider.GetRequiredService<
+                IJobImportLock>()));
 
+// ==============================
 // Search execution
+// ==============================
 
 builder.Services.AddScoped<
     ISearchImportRunner,
@@ -67,19 +85,33 @@ builder.Services.AddScoped<
     ISearchExecutionService,
     SearchExecutionService>();
 
-var app = builder.Build();
+// ==============================
+// Build application
+// ==============================
 
+var app = builder.Build();
+Console.WriteLine(
+    $"IJobApplicationRepository registered: " +
+    builder.Services.Any(x =>
+        x.ServiceType == typeof(IJobApplicationRepository)));
+
+// ==============================
 // Middleware
+// ==============================
 
 app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
 
-// REST API
+// ==============================
+// REST API endpoints
+// ==============================
 
 app.MapControllers();
 
+// ==============================
 // Health endpoint
+// ==============================
 
 app.MapGet("/", () =>
     Results.Ok(new
@@ -88,7 +120,9 @@ app.MapGet("/", () =>
         Status = "Running"
     }));
 
+// ==============================
 // Development diagnostics
+// ==============================
 
 if (app.Environment.IsDevelopment())
 {
@@ -110,7 +144,8 @@ if (app.Environment.IsDevelopment())
     });
 
     app.MapGet("/debug/routes", () =>
-        Results.Ok(
+    {
+        return Results.Ok(
             ((IEndpointRouteBuilder)app)
                 .DataSources
                 .SelectMany(x => x.Endpoints)
@@ -120,8 +155,13 @@ if (app.Environment.IsDevelopment())
                     Route = x.RoutePattern.RawText,
                     Name = x.DisplayName
                 })
-                .ToList()));
+                .ToList());
+    });
 }
+
+// ==============================
+// Start application
+// ==============================
 
 app.Run();
 

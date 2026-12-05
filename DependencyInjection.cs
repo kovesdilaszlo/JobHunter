@@ -17,22 +17,30 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        // ==============================
+        // Database
+        // ==============================
+
         var connectionString =
             configuration.GetConnectionString("JobHunterDb")
             ?? throw new InvalidOperationException(
                 "Connection string 'JobHunterDb' is missing.");
 
-        // Database
-
         services.AddDbContext<JobHunterDbContext>(
             options =>
                 options.UseSqlServer(connectionString));
 
+        // ==============================
         // Repositories
+        // ==============================
 
         services.AddScoped<
             IJobRepository,
             JobRepository>();
+
+        services.AddScoped<
+            IJobApplicationRepository,
+            JobApplicationRepository>();
 
         services.AddScoped<
             IJobSearchProfileRepository,
@@ -42,22 +50,28 @@ public static class DependencyInjection
             ISearchExecutionRepository,
             SearchExecutionRepository>();
 
+        // ==============================
         // Time provider
+        // ==============================
 
         services.AddSingleton<TimeProvider>(
             TimeProvider.System);
 
+        // ==============================
         // Jooble configuration
+        // ==============================
 
         services.Configure<JoobleOptions>(
             configuration.GetSection(
                 JoobleOptions.SectionName));
 
-        // API quota management
-
         services.Configure<JoobleQuotaOptions>(
             configuration.GetSection(
                 JoobleQuotaOptions.SectionName));
+
+        // ==============================
+        // API quota management
+        // ==============================
 
         services.AddSingleton<
             IApiQuotaService,
@@ -65,7 +79,9 @@ public static class DependencyInjection
 
         services.AddTransient<JoobleQuotaHandler>();
 
+        // ==============================
         // Jooble HTTP client
+        // ==============================
 
         services.AddHttpClient<JoobleJobProvider>(
             (serviceProvider, client) =>
@@ -90,7 +106,9 @@ public static class DependencyInjection
                 })
             .RemoveAllLoggers();
 
+        // ==============================
         // Job providers
+        // ==============================
 
         services.AddScoped<IJobProvider>(
             serviceProvider =>
