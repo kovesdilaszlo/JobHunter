@@ -2,12 +2,18 @@ erDiagram
     JobPosting ||--o{ JobPostingSource : has
     JobPosting ||--o| JobApplication : tracks
     JobSearchProfile ||--o{ SearchExecution : runs
+    JobApplication ||--o{ ApplicationStatusHistory : records
     JobPosting {
         guid Id PK
         string Title
-        string Company
-        string Location
+        string Company "nullable"
+        string Location "nullable"
         int Status
+        bool IsViewed
+        datetime FirstViewedAt "nullable"
+        datetime LastViewedAt "nullable"
+        bool IsSaved
+        bool IsIgnored
         bool IsArchived
     }
     JobPostingSource {
@@ -21,13 +27,30 @@ erDiagram
     JobApplication {
         guid Id PK
         guid JobPostingId FK, UK
-        datetime AppliedAt
+        int Stage
+        datetime AppliedAt "nullable"
+        datetime ResponseReceivedAt "nullable"
+        datetime InterviewScheduledAt "nullable"
+        datetime InterviewCompletedAt "nullable"
         string Notes
+        string NextAction
+        string ContactName
+        string ContactEmail
+        datetime LastUpdatedAt
+    }
+    ApplicationStatusHistory {
+        guid Id PK
+        guid ApplicationId FK
+        int FromStage "nullable"
+        int ToStage
+        datetime ChangedAt
+        datetime EventAt "nullable"
+        string Note
     }
     JobSearchProfile {
         guid Id PK
         string Keywords
-        string Location
+        string Location "nullable"
         bool IsEnabled
     }
     SearchExecution {

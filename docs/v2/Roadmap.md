@@ -43,7 +43,7 @@ Acceptance: working local search, persistence, duplicate detection and quota rep
 
 Acceptance: valid jobs are not rejected solely for missing employer/location. Safe error categorization remains a cross-cutting hardening check.
 
-## v1.2.0 – Application Tracker (FR-05–07)
+## v1.2.0 – Application Tracker (FR-05–07, FR-14)
 
 ### 1.2.A – Job Interaction Tracking [Completed]
 
@@ -125,7 +125,9 @@ Filtering rules:
 - Missing company/location/date values are handled explicitly without null-reference errors. Unknown values sort last in both directions.
 - Existing default order remains unread first, then newest discovered; explicit column sorting overrides this order, with stable tie-breaking by ID.
 - Default ignored/archived visibility remains unchanged in Job Postings. Applications must not silently lose tracked records because their job is archived or ignored.
-- Initial implementation uses the existing client-side list; server-side filtering and pagination become necessary only when measured data volume justifies them.
+- Initial implementation uses the existing in-memory Presentation list (Blazor Interactive Server); server-side filtering and pagination become necessary only when measured data volume justifies them.
+
+- Reject inverted date ranges with a clear validation message. Unknown dates do not match bounded date ranges. Applications default to most recently updated, then ID.
 
 Acceptance: independently filter Company and Location, combine these with application stage and Saved/Not saved, sort a filtered column, refresh without losing current selections, and reset to the default view. Results remain correct for null metadata and after saving/unsaving a row.
 

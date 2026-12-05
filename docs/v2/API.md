@@ -15,16 +15,27 @@
 
 Search POST: searchProfileId, sourceType (Jooble=1), triggerType (server forces Manual), maxResults. Current status updates use numeric ApplicationStatus values. Current job create returns 201 when new, 200 for confirmed existing. Error handling includes 400, 404, 429, 502, 500. No public deployment without authentication.
 
-## Planned contracts (proposal, not live)
+## Current tracking contracts (v1.2.A/B, reported complete)
 | Method | Path | Purpose |
 |---|---|---|
 | PATCH | /api/jobs/{id}/viewed | Mark viewed/unread |
 | PATCH | /api/jobs/{id}/saved | Bookmark |
 | PATCH | /api/jobs/{id}/ignored | Ignore/unignore |
-| POST | /api/jobs/import-url | Manual URL + user-entered metadata; approved extraction optional |
 | GET / POST | /api/applications | List/start tracking |
-| GET / PATCH | /api/applications/{id} | Details, stage, dates, notes |
+| GET | /api/applications/{id} | Read application |
+| GET | /api/applications/job/{jobPostingId} | Read by posting ID |
+| PATCH | /api/applications/{id}/stage | Stage, optional eventAt and note |
+| PATCH | /api/applications/{id}/details | Notes, nextAction, contactName, contactEmail |
+| PATCH | /api/applications/{id}/dates | AppliedAt, responseReceivedAt, interviewScheduledAt, interviewCompletedAt |
 | GET | /api/applications/{id}/history | Stage events |
+Interaction PATCH bodies: `isViewed`, `isSaved`, `isIgnored` respectively (boolean). Application create body: `jobPostingId`, numeric `stage`, optional `eventAt`, `notes`. Successful PATCH returns 204; missing record 404; duplicate application creation returns 409 when detected by the service (concurrent conflict handling remains pending). Stage values: NotApplied=0, Applied=1, ResponseReceived=2, Screening=3, InterviewScheduled=4, InterviewCompleted=5, TechnicalAssessment=6, RejectedBeforeInterview=7, RejectedAfterInterview=8, OfferReceived=9, OfferAccepted=10, OfferDeclined=11, Withdrawn=12, NoResponse=13, RejectedUnknown=14, InterviewUnknown=15. Legacy status PATCH delegates to lifecycle service.
+
+FR-14 (1.2.D) uses existing GET /api/jobs and GET /api/applications responses; no new query parameters or routes required initially. Job DTO exposes IsViewed, FirstViewedAt, LastViewedAt, IsSaved and IsIgnored. Server-side filter/sort/pagination contracts are deferred.
+
+## Planned contracts (proposal, not live)
+| Method | Path | Purpose |
+|---|---|---|
+| POST | /api/jobs/import-url | Manual URL + user-entered metadata (1.2.C); final route to be confirmed; automated extraction deferred |
 | GET / POST | /api/sources | List/create source configuration |
 | GET / PUT / DELETE | /api/sources/{id} | Read/edit/delete or deactivate if referenced |
 | POST | /api/sources/{id}/test | Bounded approved source test |

@@ -27,6 +27,26 @@ flowchart TD
   E --> DB
 ```
 
+## Current tracking (v1.2.A/B, reported complete)
+JobInteractionsController delegates to JobInteractionService; JobApplicationsController delegates to JobApplicationService. Both use scoped repositories. JobApplication.Stage is authoritative; JobPosting.Status is a temporary compatibility projection. Stage changes and history are saved together through the shared scoped DbContext. The legacy API status route delegates to the lifecycle service; the older internal JobService status method remains a release consistency task. ApplicationTracking.razor and Jobs.razor consume the API through JobHunterApiClient. Verify actual DI composition at startup (411 tests passed before a missing repository registration was identified; subsequent completion reported).
+
+## Planned presentation filtering (1.2.D / FR-14)
+Blazor Interactive Server performs in-memory filtering in the Presentation process, not in browser JavaScript or the database. Keep API and schema unchanged for this slice. Introduce a testable Presentation query helper and filter/sort state models (names and implementation to be finalized); keep UI rendering and event handling in Razor. A reusable helper may serve Jobs and Applications using their own column definitions. Test project may reference Presentation for pure helper tests; production project dependencies remain unchanged.
+
+```mermaid
+flowchart TD
+  A[Jobs and applications REST endpoints] --> B[JobHunterApiClient]
+  B --> C[In-memory list and stage lookup]
+  D[Global and column filters] --> E[Filter helper]
+  C --> E
+  E --> F[Sort helper]
+  G[Column and direction] --> F
+  F --> H[Count and rendered table]
+  H --> I[Refresh or row update]
+  I --> B
+```
+Apply independent visibility gates and AND criteria, then sort with unknowns last and stable ID tie-breaks. Saved comes from IsSaved; application stage comes from JobApplication. Retain criteria and selected sort during refresh or row mutation, then recompute. Reset restores the defaults. Convert local date boundaries consistently using the current server-local time convention; explicit user timezone is a later enhancement. Avoid fetching again for each keystroke. Reconsider server-side queries/pagination only after measuring data volume and responsiveness.
+
 ## Planned extensions
 ```mermaid
 flowchart TD
@@ -35,7 +55,7 @@ flowchart TD
   S --> P[Provider adapters]
   P --> I[Existing import pipeline]
   I --> DB[(SQL Server)]
-  API --> T[Application tracking]
+  API --> T[Application tracking - existing]
   T --> DB
   API --> C[CV generation use case]
   C --> M[Skill matching and selection]

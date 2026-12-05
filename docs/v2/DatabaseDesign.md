@@ -5,21 +5,21 @@ SQL Server LocalDB, database JobHunterDb, configuration key ConnectionStrings:Jo
 
 | Entity | Key fields and relationships |
 |---|---|
-| JobPosting | Guid Id; title, company, location, description, work arrangement, legacy Status, discovery/publication timestamps, archive flag/date |
+| JobPosting | Guid Id; title, nullable company/location, description, work arrangement, legacy Status, discovery/publication timestamps, IsViewed, FirstViewedAt?, LastViewedAt?, IsSaved, IsIgnored, archive flag/date |
 | JobPostingSource | Guid Id, JobPostingId FK, source type, external ID, original/normalized URL, SHA-256 UrlFingerprint, discovered/last seen timestamps |
-| JobApplication | Guid Id, unique JobPostingId FK, AppliedAt, Notes, LastUpdatedAt; no duplicate current status field |
+| JobApplication | Guid Id, unique JobPostingId FK, Stage (authoritative), AppliedAt?, ResponseReceivedAt?, InterviewScheduledAt?, InterviewCompletedAt?, Notes, NextAction, ContactName, ContactEmail, LastUpdatedAt |
+| ApplicationStatusHistory | Guid Id, ApplicationId FK, FromStage?, ToStage, ChangedAt, EventAt?, Note; index ApplicationId/ChangedAt |
 | JobSearchProfile | Guid Id, name, keywords, location, remote preference, enabled, timestamps |
 | SearchExecution | Guid Id, profile FK, provider name, trigger/status, timestamps, retrieved/inserted/duplicate counts, error summary |
 | ApiQuotaUsage | Guid Id, source type, UTC date, count, last request timestamp; unique source type/date |
 
-Current unique source indexes: source type/external ID (non-null) and source type/URL fingerprint. Job sources and application cascade on posting deletion; search history restricts profile deletion. Existing applied migrations must not be rewritten.
+Current unique source indexes: source type/external ID (non-null) and source type/URL fingerprint. Job sources and application cascade on posting deletion; application history cascades on application deletion; search history restricts profile deletion. Existing applied migrations must not be rewritten.
+
+Current tracking schema is based on the reported completion of AllowMissingJobMetadata, AddJobInteractionTracking and AddApplicationLifecycle; verify migration history on the actual database. FR-14 requires no schema migration or new indexes for in-memory filtering. Saved is IsSaved, never legacy Status; stage is JobApplication.Stage. Unknown values remain nullable. If server-side filtering is introduced later, review query plans and indexes then.
 
 ## Proposed additive changes
 | Entity | Fields / purpose |
 |---|---|
-| JobPosting (extend) | FirstViewedAt?, LastViewedAt?, IsSaved, IsIgnored; nullable Company/Location; retain archive and existing status during transition |
-| JobApplication (extend) | Stage, response/interview dates, next action, optional contact and notes; one per posting initially |
-| ApplicationStatusHistory | Id, ApplicationId, FromStage?, ToStage, ChangedAt, EventAt?, Note? |
 | JobSource | Id, name, provider kind, base/search URL, enabled, extraction settings, secret reference (not secret), rate limit |
 | SearchProfileSource | ProfileId + JobSourceId composite PK; enabled/config overrides |
 | JobPostingSource (extend) | JobSourceId FK; instance-scoped external ID and fingerprint constraints after backfill |
@@ -56,4 +56,4 @@ erDiagram
 ```
 
 ## Migration strategy
-Back up DB; add nullable fields and new tables, backfill, validate, then add constraints. Preserve numeric values of existing enums. Map legacy New/Saved to NotApplied (Saved also sets bookmark), Applied/Interview/OfferReceived to corresponding stages, Rejected to a legacy/unknown rejection stage until manually clarified. Do not infer viewed dates, application dates or rejection timing. Switch stage authority to JobApplication only when API and UI migrate together; legacy status becomes compatibility projection, not independent writable truth. Backfill source instance IDs before changing unique indexes. For multi-source quota use source/account identity as appropriate. Never fill existing URL hashes with the same empty string. Store CV snapshots privately, enforce unique document/version, and support deletion with explicit handling of linked application records.
+Back up DB; add nullable fields and new tables, backfill, validate, then add constraints. Preserve numeric values of existing enums. The interaction migration copies legacy Saved to IsSaved once. The lifecycle migration maps New/Saved to NotApplied, Applied to Applied, Interview to InterviewUnknown, Rejected to RejectedUnknown and OfferReceived to OfferReceived; it must not reapply the bookmark backfill. Legacy Saved status becomes New; historical event dates are not fabricated. Do not infer viewed dates, application dates or rejection timing. Switch stage authority to JobApplication only when API and UI migrate together; legacy status becomes compatibility projection, not independent writable truth. Backfill source instance IDs before changing unique indexes. For multi-source quota use source/account identity as appropriate. Never fill existing URL hashes with the same empty string. Store CV snapshots privately, enforce unique document/version, and support deletion with explicit handling of linked application records.

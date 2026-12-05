@@ -1,0 +1,15 @@
+flowchart TD
+    A[Jobs and applications REST data] --> B[Presentation list and stage lookup]
+    C[Global and column criteria] --> D[Validate date ranges]
+    D --> E{Valid criteria?}
+    E -- No --> X[Show validation message]
+    E -- Yes --> F[Apply visibility and AND filters]
+    B --> F
+    F --> G[Apply column sort or default order]
+    G --> H[Unknowns last and stable ID tie-break]
+    H --> I[Render results and count]
+    I --> J{User action}
+    J -- Refresh or saved toggle --> B
+    J -- Change filters or sort --> C
+    J -- Reset --> K[Restore defaults]
+    K --> C

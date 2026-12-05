@@ -11,6 +11,7 @@ erDiagram
     JobPosting {
         guid Id PK
         string Company "nullable"
+        bool IsViewed
         datetime FirstViewedAt "nullable"
         datetime LastViewedAt "nullable"
         bool IsSaved
@@ -26,9 +27,11 @@ erDiagram
     ApplicationStatusHistory {
         guid Id PK
         guid ApplicationId FK
-        int FromStage
+        int FromStage "nullable"
         int ToStage
         datetime ChangedAt
+        datetime EventAt "nullable"
+        string Note
     }
     SearchProfileSource {
         guid ProfileId PK, FK
