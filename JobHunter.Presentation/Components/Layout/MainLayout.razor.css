@@ -1,42 +1,198 @@
+/* =========================================
+   APPLICATION LAYOUT
+   ========================================= */
 
-.app-shell {
+.jobhunter-layout {
+    --sidebar-expanded-width: 250px;
+    --sidebar-collapsed-width: 66px;
     display: flex;
+    align-items: stretch;
+    width: 100%;
     min-height: 100vh;
+    background: #f8fafc;
 }
+
+
+/* =========================================
+   SIDEBAR STATE
+   ========================================= */
+
+.sidebar-state {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+    .sidebar-state:focus-visible ~ .sidebar ::deep .sidebar-toggle {
+        outline: 2px solid #60a5fa;
+        outline-offset: 3px;
+    }
+
+
+/* =========================================
+   SIDEBAR
+   ========================================= */
 
 .sidebar {
-    width: 240px;
-    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    flex: 0 0 var(--sidebar-expanded-width);
+    width: var(--sidebar-expanded-width);
+    min-width: 0;
+    height: 100vh;
+    box-sizing: border-box;
     background: #111827;
-    color: white;
+    overflow: visible;
+    z-index: 100;
+    transition: width 0.2s ease, flex-basis 0.2s ease;
 }
+
+
+/* =========================================
+   COLLAPSED SIDEBAR WIDTH
+   ========================================= */
+
+.sidebar-state:checked ~ .sidebar {
+    flex-basis: var(--sidebar-collapsed-width);
+    width: var(--sidebar-collapsed-width);
+}
+
+
+    /* =========================================
+   COLLAPSED NAVIGATION CONTENT
+   ========================================= */
+
+    .sidebar-state:checked ~ .sidebar ::deep .nav-menu {
+        align-items: center;
+        padding: 16px 8px;
+        gap: 22px;
+    }
+
+    .sidebar-state:checked ~ .sidebar ::deep .navigation-brand,
+    .sidebar-state:checked ~ .sidebar ::deep .nav-label,
+    .sidebar-state:checked ~ .sidebar ::deep .nav-section-title,
+    .sidebar-state:checked ~ .sidebar ::deep .nav-info,
+    .sidebar-state:checked ~ .sidebar ::deep .footer-expanded {
+        display: none;
+    }
+
+    .sidebar-state:checked ~ .sidebar ::deep .navigation-header {
+        justify-content: center;
+        width: 100%;
+        padding: 4px 0 16px;
+    }
+
+    .sidebar-state:checked ~ .sidebar ::deep .nav-section {
+        width: 100%;
+        align-items: center;
+    }
+
+    .sidebar-state:checked ~ .sidebar ::deep .nav-item {
+        width: 48px;
+        height: 48px;
+    }
+
+    .sidebar-state:checked ~ .sidebar ::deep .nav-link {
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+    }
+
+    .sidebar-state:checked ~ .sidebar ::deep .nav-icon {
+        width: 23px;
+        height: 23px;
+    }
+
+        .sidebar-state:checked ~ .sidebar ::deep .nav-icon svg {
+            width: 23px;
+            height: 23px;
+        }
+
+
+/* =========================================
+   TOGGLE ICON
+   ========================================= */
+
+.sidebar ::deep .collapse-arrow {
+    transform-origin: 14.5px 12px;
+    transition: transform 0.2s ease;
+}
+
+.sidebar-state:checked ~ .sidebar ::deep .collapse-arrow {
+    transform: rotate(180deg);
+}
+
+
+/* =========================================
+   COLLAPSED TOOLTIPS
+   ========================================= */
+
+.sidebar ::deep .collapsed-tooltip {
+    display: none;
+}
+
+.sidebar-state:checked ~ .sidebar ::deep .collapsed-tooltip {
+    display: block;
+    left: calc(100% + 15px);
+}
+
+.sidebar-state:checked ~ .sidebar ::deep .nav-item:hover .collapsed-tooltip,
+.sidebar-state:checked ~ .sidebar ::deep .nav-item:focus-within .collapsed-tooltip {
+    opacity: 1;
+    visibility: visible;
+}
+
+
+/* =========================================
+   NAVIGATION FOOTER
+   ========================================= */
+
+.sidebar ::deep .footer-collapsed {
+    display: none;
+}
+
+.sidebar-state:checked ~ .sidebar ::deep .footer-collapsed {
+    display: block;
+}
+
+.sidebar-state:checked ~ .sidebar ::deep .navigation-footer {
+    align-items: center;
+    padding: 14px 0;
+}
+
+
+/* =========================================
+   MAIN CONTENT
+   ========================================= */
 
 .main-content {
-    flex: 1;
+    position: relative;
+    flex: 1 1 0%;
     min-width: 0;
-    background: #f3f5f9;
-}
-
-.topbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: white;
-    padding: 18px 30px;
-    border-bottom: 1px solid #e5e7eb;
-    font-weight: 600;
-}
-
-.topbar-description {
-    font-size: 13px;
-    color: #64748b;
+    max-width: 100%;
+    box-sizing: border-box;
+    background: #f8fafc;
 }
 
 .page-content {
-    max-width: 1500px;
-    margin: 0 auto;
-    padding: 30px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 24px;
+    box-sizing: border-box;
 }
+
+
+/* =========================================
+   BLAZOR ERROR UI
+   ========================================= */
 
 #blazor-error-ui {
     display: none;
@@ -44,30 +200,63 @@
     bottom: 0;
     left: 0;
     width: 100%;
-    padding: 15px;
-    background: #fee2e2;
-    z-index: 1000;
+    padding: 12px 24px;
+    background: #fef3c7;
+    color: #92400e;
+    box-sizing: border-box;
+    box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.1);
+    z-index: 3000;
 }
 
-.dismiss {
-    float: right;
-    cursor: pointer;
-}
-
-@media (max-width: 768px) {
-    .app-shell {
-        flex-direction: column;
+    #blazor-error-ui .reload {
+        margin-left: 10px;
+        color: #92400e;
     }
 
-    .sidebar {
-        width: 100%;
+    #blazor-error-ui .dismiss {
+        position: absolute;
+        right: 20px;
+        top: 12px;
+        cursor: pointer;
+    }
+
+
+/* =========================================
+   RESPONSIVE LAYOUT
+   ========================================= */
+
+@media (max-width: 900px) {
+
+    .jobhunter-layout {
+        --sidebar-expanded-width: 230px;
     }
 
     .page-content {
-        padding: 15px;
+        padding: 16px;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .jobhunter-layout {
+        --sidebar-expanded-width: 220px;
+        --sidebar-collapsed-width: 60px;
     }
 
-    .topbar-description {
-        display: none;
+    .page-content {
+        padding: 10px;
+    }
+}
+
+
+/* =========================================
+   REDUCED MOTION
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .sidebar,
+    .sidebar ::deep .collapse-arrow {
+        transition: none;
     }
 }

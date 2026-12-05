@@ -1,28 +1,37 @@
 ﻿@inherits LayoutComponentBase
 
-<div class="app-shell">
+<div class="jobhunter-layout">
+
+    <input type="checkbox"
+           id="sidebar-toggle"
+           class="sidebar-state"
+           aria-label="Collapse or expand sidebar" />
 
     <aside class="sidebar">
+
         <NavMenu />
+
     </aside>
 
     <main class="main-content">
-        <header class="topbar">
-            <span>JobHunter</span>
-            <span class="topbar-description">
-                Personal Job Search
-            </span>
-        </header>
 
         <div class="page-content">
+
             @Body
+
         </div>
+
     </main>
 
 </div>
 
-<div id="blazor-error-ui">
-    An unexpected application error occurred.
+<div id="blazor-error-ui"
+     data-nosnippet>
+
+    An unhandled error has occurred.
+
     <a href="" class="reload">Reload</a>
-    <a class="dismiss">×</a>
+
+    <a class="dismiss">✖</a>
+
 </div>

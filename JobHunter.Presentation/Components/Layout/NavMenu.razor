@@ -1,65 +1,424 @@
-﻿<nav class="nav-menu">
+﻿@using System.Globalization
+@using Microsoft.AspNetCore.Components.Routing
+@using static JobHunter.Presentation.Localization.UiText
 
-    <div class="nav-section">
+<nav class="nav-menu expanded"
+     aria-label="@T("Main navigation", "Fő navigáció")">
 
-        <div class="nav-section-title">
-            WORKSPACE
+    <div class="navigation-header">
+
+        <div class="navigation-brand">
+            JobHunter
         </div>
 
-        <NavLink class="nav-link"
-                 href=""
-                 Match="NavLinkMatch.All">
+        <label for="sidebar-toggle"
+               class="sidebar-toggle"
+               title="@T(
+                   "Collapse or expand sidebar",
+                   "Oldalsáv összecsukása vagy kinyitása")">
 
-            <span class="nav-icon">▦</span>
+            <svg width="20"
+                 height="20"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8">
 
-            <span>Dashboard</span>
+                <rect x="3" y="3"
+                      width="18" height="18"
+                      rx="2" />
 
-        </NavLink>
+                <path d="M9 3v18" />
 
-        <NavLink class="nav-link"
-                 href="jobs">
+                <path class="collapse-arrow"
+                      d="m16 9-3 3 3 3" />
 
-            <span class="nav-icon">▤</span>
+            </svg>
 
-            <span>Job Postings</span>
-
-        </NavLink>
-
-        <NavLink class="nav-link"
-                 href="applications">
-
-            <span class="nav-icon">▣</span>
-
-            <span>Applications</span>
-
-        </NavLink>
+        </label>
 
     </div>
 
-    <div class="nav-section">
+    @foreach (var section in MenuSections)
+    {
+        <div class="nav-section">
+
+            <div class="nav-section-title">
+                @section.Title
+            </div>
+
+            @foreach (var item in section.Items)
+            {
+                <div class="nav-item" @key="item.Href">
+
+                    <NavLink class="nav-link"
+                             href="@item.Href"
+                             Match="@item.Match"
+                             aria-label="@item.Title">
+
+                        <span class="nav-icon"
+                              aria-hidden="true">
+
+                            <svg width="20"
+                                 height="20"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+
+                                @switch (item.Icon)
+                                {
+                                    case "dashboard":
+                                        <rect x="3" y="3"
+                                              width="7" height="7"
+                                              rx="1" />
+                                        <rect x="14" y="3"
+                                              width="7" height="7"
+                                              rx="1" />
+                                        <rect x="3" y="14"
+                                              width="7" height="7"
+                                              rx="1" />
+                                        <rect x="14" y="14"
+                                              width="7" height="7"
+                                              rx="1" />
+                                        break;
+
+                                    case "jobs":
+                                        <rect x="3" y="7"
+                                              width="18" height="14"
+                                              rx="2" />
+                                        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                        <path d="M3 13h18" />
+                                        <path d="M10 13v2h4v-2" />
+                                        break;
+
+                                    case "applications":
+                                        <rect x="5" y="4"
+                                              width="14" height="17"
+                                              rx="2" />
+                                        <rect x="9" y="2"
+                                              width="6" height="4"
+                                              rx="1" />
+                                        <path d="M9 11h6M9 15h6M9 18h4" />
+                                        break;
+
+                                    case "search":
+                                        <circle cx="10.5"
+                                                cy="10.5"
+                                                r="6.5" />
+                                        <path d="m16 16 5 5" />
+                                        break;
+
+                                    case "history":
+                                        <circle cx="12"
+                                                cy="12"
+                                                r="9" />
+                                        <path d="M12 7v5l3 2" />
+                                        break;
+                                }
+
+                            </svg>
+
+                        </span>
+
+                        <span class="nav-label">
+                            @item.Title
+                        </span>
+
+                    </NavLink>
+
+                    <div class="nav-info">
+
+                        <button type="button"
+                                class="info-button"
+                                aria-label="@item.Title">
+
+                            <svg width="16"
+                                 height="16"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8">
+
+                                <circle cx="12"
+                                        cy="12"
+                                        r="9" />
+
+                                <path d="M12 11v6" />
+
+                                <circle cx="12"
+                                        cy="7.5"
+                                        r="0.8"
+                                        fill="currentColor" />
+
+                            </svg>
+
+                        </button>
+
+                        <div class="nav-tooltip"
+                             role="tooltip">
+
+                            <div class="tooltip-title">
+                                @item.Title
+                            </div>
+
+                            <div class="tooltip-description">
+                                @item.Description
+                            </div>
+
+                            <ul class="tooltip-features">
+                                @foreach (var feature in item.Features)
+                                {
+                                    <li>@feature</li>
+                                }
+                            </ul>
+
+                        </div>
+
+                    </div>
+
+                    <div class="nav-tooltip collapsed-tooltip"
+                         role="tooltip">
+
+                        <div class="tooltip-title">
+                            @item.Title
+                        </div>
+
+                        <div class="tooltip-description">
+                            @item.Description
+                        </div>
+
+                        <ul class="tooltip-features">
+                            @foreach (var feature in item.Features)
+                            {
+                                <li>@feature</li>
+                            }
+                        </ul>
+
+                    </div>
+
+                </div>
+            }
+
+        </div>
+    }
+
+    <div class="navigation-settings">
 
         <div class="nav-section-title">
-            SEARCH MANAGEMENT
+            @T("PREFERENCES", "BEÁLLÍTÁSOK")
         </div>
 
-        <NavLink class="nav-link"
-                 href="search-profiles">
+        <div class="preferences-row">
 
-            <span class="nav-icon">⌕</span>
+            <select id="language-select"
+                    class="language-select"
+                    value="@LanguageCode"
+                    title="@T("Language", "Nyelv")"
+                    aria-label="@T("Language", "Nyelv")">
 
-            <span>Search Profiles</span>
+                <option value="en">English</option>
+                <option value="hu">Magyar</option>
 
-        </NavLink>
+            </select>
 
-        <NavLink class="nav-link"
-                 href="search-history">
+            <button type="button"
+                    id="theme-toggle"
+                    class="theme-toggle"
+                    aria-label="@T("Dark theme", "Sötét téma")"
+                    aria-pressed="false"
+                    title="@T("Change theme", "Téma módosítása")">
 
-            <span class="nav-icon">◷</span>
+                <span id="theme-symbol"
+                      class="theme-symbol"
+                      aria-hidden="true">
+                    ☾
+                </span>
 
-            <span>Search History</span>
+            </button>
 
-        </NavLink>
+        </div>
+
+    </div>
+
+    <div class="navigation-footer">
+
+        <span class="footer-expanded">
+            JobHunter
+        </span>
+
+        <small class="footer-expanded">
+            @T("Application Tracker", "Jelentkezéskövető")
+        </small>
+
+        <span class="footer-collapsed">
+            JH
+        </span>
 
     </div>
 
 </nav>
+
+@code {
+    private sealed record NavigationItem(
+        string Title,
+        string Href,
+        string Icon,
+        string Description,
+        string[] Features,
+        NavLinkMatch Match = NavLinkMatch.Prefix);
+
+    private sealed record NavigationSection(
+        string Title,
+        NavigationItem[] Items);
+
+    private static NavigationSection[] MenuSections =>
+        new NavigationSection[]
+        {
+            new(
+                T("WORKSPACE", "MUNKATERÜLET"),
+
+                new NavigationItem[]
+                {
+                    new(
+                        T("Dashboard", "Áttekintés"),
+                        "",
+                        "dashboard",
+                        T(
+                            "Overview of your job search.",
+                            "Az álláskeresés áttekintése."),
+                        new[]
+                        {
+                            T("Job statistics",
+                              "Álláshirdetési statisztikák"),
+
+                            T("Application statistics",
+                              "Jelentkezési statisztikák"),
+
+                            T("Upcoming interviews",
+                              "Közelgő interjúk"),
+
+                            T("Recent job postings",
+                              "Legfrissebb álláshirdetések"),
+
+                            T("Jooble API quota",
+                              "Jooble API-kvóta")
+                        },
+                        NavLinkMatch.All),
+
+                    new(
+                        T("Job Postings", "Álláshirdetések"),
+                        "jobs",
+                        "jobs",
+                        T(
+                            "Browse and manage job postings.",
+                            "Álláshirdetések böngészése és kezelése."),
+                        new[]
+                        {
+                            T("Search, filter and sort",
+                              "Keresés, szűrés és rendezés"),
+
+                            T("Save and archive jobs",
+                              "Mentés és archiválás"),
+
+                            T("Manage viewing status",
+                              "Megtekintési állapot kezelése"),
+
+                            T("Edit job details",
+                              "Álláshirdetések szerkesztése"),
+
+                            T("Manual job entry",
+                              "Manuális álláshirdetés-felvétel"),
+
+                            T("Resize table columns",
+                              "Oszlopok átméretezése")
+                        }),
+
+                    new(
+                        T("Applications", "Jelentkezések"),
+                        "applications",
+                        "applications",
+                        T(
+                            "Track your recruitment process.",
+                            "Jelentkezések és kiválasztási folyamatok követése."),
+                        new[]
+                        {
+                            T("Application stages",
+                              "Jelentkezési állapotok"),
+
+                            T("Table and Kanban views",
+                              "Táblázatos és Kanban nézet"),
+
+                            T("Filter and sort",
+                              "Szűrés és rendezés"),
+
+                            T("Interview dates",
+                              "Interjúidőpontok"),
+
+                            T("Notes and contacts",
+                              "Jegyzetek és kapcsolattartók"),
+
+                            T("Application history",
+                              "Jelentkezési előzmények")
+                        })
+                }),
+
+            new(
+                T("SEARCH MANAGEMENT", "KERESÉSKEZELÉS"),
+
+                new NavigationItem[]
+                {
+                    new(
+                        T("Search Profiles", "Keresési profilok"),
+                        "search-profiles",
+                        "search",
+                        T(
+                            "Configure personalized job searches.",
+                            "Személyre szabott álláskeresések beállítása."),
+                        new[]
+                        {
+                            T("Create and edit profiles",
+                              "Profilok létrehozása és szerkesztése"),
+
+                            T("Keywords and locations",
+                              "Kulcsszavak és helyszínek"),
+
+                            T("Enable or disable profiles",
+                              "Profilok engedélyezése és letiltása"),
+
+                            T("Execute searches",
+                              "Keresések indítása"),
+
+                            T("Monitor API quota",
+                              "API-kvóta követése")
+                        }),
+
+                    new(
+                        T("Search History", "Keresési előzmények"),
+                        "search-history",
+                        "history",
+                        T(
+                            "Review previous searches and imports.",
+                            "Korábbi keresések és importálások áttekintése."),
+                        new[]
+                        {
+                            T("Search executions",
+                              "Keresési futások"),
+
+                            T("Execution status",
+                              "Futási állapotok"),
+
+                            T("Imported jobs",
+                              "Importált hirdetések"),
+
+                            T("Duplicate counts",
+                              "Duplikációk"),
+
+                            T("Import errors",
+                              "Importálási hibák")
+                        })
+                })
+        };
+}

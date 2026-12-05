@@ -1,0 +1,361 @@
+﻿/* LIGHT THEME */
+
+:root {
+    color-scheme: light;
+    --jh-background: #f8fafc;
+    --jh-surface: #ffffff;
+    --jh-secondary: #f1f5f9;
+    --jh-border: #e2e8f0;
+    --jh-text: #1e293b;
+    --jh-muted: #64748b;
+    --jh-link: #2563eb;
+    --jh-input: #ffffff;
+}
+
+    /* DARK THEME */
+
+    :root[data-theme="dark"] {
+        color-scheme: dark;
+        --jh-background: #0f172a;
+        --jh-surface: #1e293b;
+        --jh-secondary: #263449;
+        --jh-border: #334155;
+        --jh-text: #e2e8f0;
+        --jh-muted: #94a3b8;
+        --jh-link: #60a5fa;
+        --jh-input: #172033;
+    }
+
+/* COLLAPSED SIDEBAR */
+
+.sidebar-state:checked ~ .sidebar .navigation-settings {
+    width: 100%;
+    padding: 12px 0 0;
+    align-items: center;
+}
+
+.sidebar-state:checked ~ .sidebar .preferences-row {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+    .sidebar-state:checked ~ .sidebar
+    .preferences-row .language-select {
+        flex: none;
+        width: 46px;
+        height: 34px;
+        padding: 4px 2px;
+        font-size: 10px;
+        text-overflow: ellipsis;
+    }
+
+    .sidebar-state:checked ~ .sidebar
+    .preferences-row .theme-toggle {
+        flex: none;
+        width: 36px;
+        height: 36px;
+    }
+
+/* PAGE BACKGROUND */
+
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+    background: var(--jh-background);
+    color: var(--jh-text);
+}
+
+[data-theme="dark"] .jobhunter-layout,
+[data-theme="dark"] .main-content,
+[data-theme="dark"] .page-content {
+    background: var(--jh-background);
+    color: var(--jh-text);
+}
+
+/* PANELS */
+
+[data-theme="dark"] .panel,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .dashboard-stat,
+[data-theme="dark"] .kanban-card,
+[data-theme="dark"] .detail-field,
+[data-theme="dark"] .manual-result,
+[data-theme="dark"] .details-card,
+[data-theme="dark"] .description-box {
+    background: var(--jh-surface);
+    color: var(--jh-text);
+    border-color: var(--jh-border);
+}
+
+[data-theme="dark"] .advanced-filters,
+[data-theme="dark"] .metric-row,
+[data-theme="dark"] .source-entry,
+[data-theme="dark"] .panel-header {
+    border-color: var(--jh-border);
+}
+
+/* TEXT */
+
+[data-theme="dark"] .main-content h1,
+[data-theme="dark"] .main-content h2,
+[data-theme="dark"] .main-content h3,
+[data-theme="dark"] .main-content h4,
+[data-theme="dark"] .main-content label,
+[data-theme="dark"] .stat-value {
+    color: var(--jh-text);
+}
+
+[data-theme="dark"] .text-muted,
+[data-theme="dark"] .page-description,
+[data-theme="dark"] .stat-label,
+[data-theme="dark"] .dashboard-stat span,
+[data-theme="dark"] .metric-row span,
+[data-theme="dark"] .table-scroll-hint,
+[data-theme="dark"] .sort-indicator,
+[data-theme="dark"] .kanban-date,
+[data-theme="dark"] .empty-state {
+    color: var(--jh-muted);
+}
+
+/* LINKS */
+
+[data-theme="dark"] .main-content a:not([class*="button-"]) {
+    color: var(--jh-link);
+}
+
+[data-theme="dark"] .main-content .dashboard-stat {
+    color: var(--jh-text);
+}
+
+/* INPUTS */
+
+[data-theme="dark"] .main-content
+input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] .main-content select,
+[data-theme="dark"] .main-content textarea {
+    background: var(--jh-input);
+    color: var(--jh-text);
+    border-color: var(--jh-border);
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+    color: #94a3b8;
+}
+
+[data-theme="dark"] input[type="checkbox"],
+[data-theme="dark"] input[type="radio"] {
+    accent-color: #3b82f6;
+}
+
+/* BUTTONS */
+
+[data-theme="dark"] .button-primary {
+    background: #2563eb;
+    color: white;
+    border-color: #2563eb;
+}
+
+    [data-theme="dark"] .button-primary:hover {
+        background: #1d4ed8;
+    }
+
+[data-theme="dark"] .button-secondary {
+    background: #334155;
+    color: #e2e8f0;
+    border-color: #475569;
+}
+
+    [data-theme="dark"] .button-secondary:hover {
+        background: #475569;
+    }
+
+[data-theme="dark"] .button-danger {
+    background: #991b1b;
+    color: #fecaca;
+    border-color: #b91c1c;
+}
+
+[data-theme="dark"] .bookmark-button,
+[data-theme="dark"] .application-bookmark {
+    background: var(--jh-secondary);
+    color: var(--jh-muted);
+    border-color: var(--jh-border);
+}
+
+[data-theme="dark"] .bookmark-active,
+[data-theme="dark"] .application-bookmark-active {
+    background: #422006;
+    color: #fde68a;
+    border-color: #a16207;
+}
+
+/* TABLES */
+
+[data-theme="dark"] .data-table,
+[data-theme="dark"] .table {
+    --bs-table-color: var(--jh-text);
+    --bs-table-bg: var(--jh-surface);
+    --bs-table-border-color: var(--jh-border);
+    background: var(--jh-surface);
+    color: var(--jh-text);
+    border-color: var(--jh-border);
+}
+
+    [data-theme="dark"] .data-table thead th {
+        background: var(--jh-secondary);
+        color: var(--jh-text);
+        border-color: var(--jh-border);
+    }
+
+    [data-theme="dark"] .data-table td,
+    [data-theme="dark"] .data-table th {
+        border-color: var(--jh-border);
+    }
+
+    [data-theme="dark"] .data-table tbody tr {
+        background: var(--jh-surface);
+    }
+
+    [data-theme="dark"] .data-table tbody .unread-job-row {
+        background: #172d4d;
+    }
+
+    [data-theme="dark"] .data-table tbody .ignored-job-row {
+        background: #202b3d;
+    }
+
+    [data-theme="dark"] .data-table tbody .archived-job-row {
+        background: #293244;
+    }
+
+    [data-theme="dark"] .data-table tbody tr:hover {
+        background: #293950;
+    }
+
+[data-theme="dark"] .table-container,
+[data-theme="dark"] .job-table-scroll {
+    border-color: var(--jh-border);
+}
+
+[data-theme="dark"] .sortable-header {
+    color: var(--jh-text);
+}
+
+[data-theme="dark"] .column-resizer::after {
+    background: #64748b;
+}
+
+/* STATUS BADGES */
+
+[data-theme="dark"] .status-badge {
+    background: #334155;
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .status-applied,
+[data-theme="dark"] .status-running,
+[data-theme="dark"] .flag-unread {
+    background: #1e3a8a;
+    color: #bfdbfe;
+}
+
+[data-theme="dark"] .status-saved,
+[data-theme="dark"] .status-interview,
+[data-theme="dark"] .flag-ignored,
+[data-theme="dark"] .status-partial {
+    background: #422006;
+    color: #fde68a;
+}
+
+[data-theme="dark"] .status-rejected,
+[data-theme="dark"] .status-failed {
+    background: #450a0a;
+    color: #fecaca;
+}
+
+[data-theme="dark"] .status-offer,
+[data-theme="dark"] .status-completed {
+    background: #052e16;
+    color: #bbf7d0;
+}
+
+/* ALERTS */
+
+[data-theme="dark"] .alert-error,
+[data-theme="dark"] .alert-danger {
+    background: #450a0a;
+    color: #fecaca;
+    border-color: #991b1b;
+}
+
+[data-theme="dark"] .alert-warning {
+    background: #422006;
+    color: #fde68a;
+    border-color: #92400e;
+}
+
+[data-theme="dark"] .alert-success {
+    background: #052e16;
+    color: #bbf7d0;
+    border-color: #166534;
+}
+
+[data-theme="dark"] .alert-info {
+    background: #172554;
+    color: #bfdbfe;
+    border-color: #1d4ed8;
+}
+
+/* KANBAN */
+
+[data-theme="dark"] .kanban-column {
+    background: var(--jh-background);
+    border-color: var(--jh-border);
+}
+
+[data-theme="dark"] .kanban-count,
+[data-theme="dark"] .kanban-next-action {
+    background: var(--jh-secondary);
+    color: var(--jh-text);
+}
+
+/* DASHBOARD */
+
+[data-theme="dark"] .dashboard-blue strong {
+    color: #60a5fa;
+}
+
+[data-theme="dark"] .dashboard-amber strong {
+    color: #fbbf24;
+}
+
+[data-theme="dark"] .dashboard-red strong {
+    color: #f87171;
+}
+
+[data-theme="dark"] .dashboard-green strong {
+    color: #4ade80;
+}
+
+[data-theme="dark"] .distribution-track,
+[data-theme="dark"] .quota-track {
+    background: var(--jh-secondary);
+}
+
+/* SCROLLBARS */
+
+[data-theme="dark"] .job-table-scroll,
+[data-theme="dark"] .table-container,
+[data-theme="dark"] .kanban-board {
+    scrollbar-color: #64748b #1e293b;
+}
+
+    [data-theme="dark"] .job-table-scroll::-webkit-scrollbar-track {
+        background: #1e293b;
+    }
+
+    [data-theme="dark"] .job-table-scroll::-webkit-scrollbar-thumb {
+        background: #64748b;
+        border-color: #1e293b;
+    }

@@ -1,0 +1,42 @@
+﻿/* =========================================
+   JOB TABLE LAYOUT CONSTRAINTS
+   ========================================= */
+
+main:has(.job-results-panel),
+.main-content:has(.job-results-panel),
+.page-content:has(.job-results-panel),
+.content:has(.job-results-panel) {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+
+/* Prevent flex and grid ancestors from
+   expanding beyond the available width. */
+
+body *:has(.job-results-panel) {
+    min-width: 0;
+}
+
+
+/* Constrain the job results panel. */
+
+.job-results-panel {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+
+    /* Keep horizontal scrolling inside the table. */
+
+    .job-results-panel .job-table-scroll {
+        min-width: 0;
+        max-width: 100%;
+        width: 100%;
+        overflow-x: auto;
+        overflow-y: auto;
+        box-sizing: border-box;
+    }
