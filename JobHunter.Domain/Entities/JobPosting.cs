@@ -19,45 +19,21 @@ public class JobPosting
         string description,
         WorkArrangement workArrangement)
     {
-        if (string.IsNullOrWhiteSpace(title))
-        {
-            throw new ArgumentException(
-                "Title cannot be empty.",
-                nameof(title));
-        }
-
-        if (!Enum.IsDefined(workArrangement))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(workArrangement));
-        }
+        SetDetails(
+            title,
+            company,
+            location,
+            description,
+            workArrangement);
 
         Id = Guid.NewGuid();
 
-        Title = title.Trim();
-
-        Company = string.IsNullOrWhiteSpace(company)
-            ? null
-            : company.Trim();
-
-        Location = string.IsNullOrWhiteSpace(location)
-            ? null
-            : location.Trim();
-
-        Description = description ?? string.Empty;
-
-        WorkArrangement = workArrangement;
-
         Status = ApplicationStatus.New;
-
         DiscoveredAt = DateTimeOffset.UtcNow;
 
         IsViewed = false;
-
         IsSaved = false;
-
         IsIgnored = false;
-
         IsArchived = false;
     }
 
@@ -97,11 +73,7 @@ public class JobPosting
         private set;
     }
 
-    public bool IsViewed
-    {
-        get;
-        private set;
-    }
+    public bool IsViewed { get; private set; }
 
     public DateTimeOffset? FirstViewedAt
     {
@@ -115,23 +87,11 @@ public class JobPosting
         private set;
     }
 
-    public bool IsSaved
-    {
-        get;
-        private set;
-    }
+    public bool IsSaved { get; private set; }
 
-    public bool IsIgnored
-    {
-        get;
-        private set;
-    }
+    public bool IsIgnored { get; private set; }
 
-    public bool IsArchived
-    {
-        get;
-        private set;
-    }
+    public bool IsArchived { get; private set; }
 
     public DateTimeOffset? ArchivedAt
     {
@@ -141,6 +101,25 @@ public class JobPosting
 
     public IReadOnlyCollection<JobPostingSource> Sources =>
         _sources.AsReadOnly();
+
+    // Job details
+
+    public void UpdateDetails(
+        string title,
+        string? company,
+        string? location,
+        string description,
+        WorkArrangement workArrangement)
+    {
+        SetDetails(
+            title,
+            company,
+            location,
+            description,
+            workArrangement);
+    }
+
+    // Viewing
 
     public void MarkAsViewed()
     {
@@ -156,9 +135,9 @@ public class JobPosting
     public void MarkAsUnread()
     {
         IsViewed = false;
-
-        // Preserve previous viewing timestamps.
     }
+
+    // Interaction flags
 
     public void SetSaved(bool isSaved)
     {
@@ -170,6 +149,8 @@ public class JobPosting
         IsIgnored = isIgnored;
     }
 
+    // Legacy application status
+
     public void ChangeStatus(ApplicationStatus status)
     {
         if (!Enum.IsDefined(status))
@@ -180,12 +161,13 @@ public class JobPosting
 
         Status = status;
 
-        // Temporary compatibility with the legacy status.
         if (status == ApplicationStatus.Saved)
         {
             IsSaved = true;
         }
     }
+
+    // Archive management
 
     public void Archive()
     {
@@ -207,6 +189,8 @@ public class JobPosting
         ArchivedAt = null;
     }
 
+    // Source management
+
     public void AddSource(JobPostingSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -227,5 +211,81 @@ public class JobPosting
         source.AssignToJob(Id);
 
         _sources.Add(source);
+    }
+
+    // Validation and normalization
+
+    private void SetDetails(
+        string title,
+        string? company,
+        string? location,
+        string description,
+        WorkArrangement workArrangement)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            throw new ArgumentException(
+                "Title cannot be empty.",
+                nameof(title));
+        }
+
+        if (!Enum.IsDefined(workArrangement))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(workArrangement));
+        }
+
+        var normalizedTitle = title.Trim();
+
+        if (normalizedTitle.Length > 300)
+        {
+            throw new ArgumentException(
+                "Title cannot exceed 300 characters.",
+                nameof(title));
+        }
+
+        var normalizedCompany =
+            NormalizeOptional(
+                company,
+                200,
+                nameof(company));
+
+        var normalizedLocation =
+            NormalizeOptional(
+                location,
+                200,
+                nameof(location));
+
+        Title = normalizedTitle;
+
+        Company = normalizedCompany;
+
+        Location = normalizedLocation;
+
+        Description = description ?? string.Empty;
+
+        WorkArrangement = workArrangement;
+    }
+
+    private static string? NormalizeOptional(
+        string? value,
+        int maxLength,
+        string parameterName)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var normalized = value.Trim();
+
+        if (normalized.Length > maxLength)
+        {
+            throw new ArgumentException(
+                $"Value cannot exceed {maxLength} characters.",
+                parameterName);
+        }
+
+        return normalized;
     }
 }

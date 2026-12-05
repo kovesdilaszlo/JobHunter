@@ -66,8 +66,20 @@
     gap: 6px;
 }
 
-    .job-action-grid button {
+    .job-action-grid button,
+    .job-action-grid .details-button {
         white-space: nowrap;
         font-size: 12px;
         padding: 8px 10px;
+        text-align: center;
+    }
+
+.job-details-link {
+    color: #1e293b;
+    text-decoration: none;
+}
+
+    .job-details-link:hover {
+        color: #2563eb;
+        text-decoration: underline;
     }

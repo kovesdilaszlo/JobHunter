@@ -4,7 +4,15 @@
 
 <PageTitle>Job Postings | JobHunter</PageTitle>
 
-<h1>Job Postings</h1>
+<div class="panel-header">
+
+    <h1>Job Postings</h1>
+
+    <a href="jobs/new" class="button-primary">
+        + Add Job
+    </a>
+
+</div>
 
 <p class="page-description">
     Browse, organize and track your job opportunities.
@@ -28,7 +36,9 @@
 
     <div class="stat-card">
         <div class="stat-label">Active Jobs</div>
-        <div class="stat-value">@ActiveJobs.Count</div>
+        <div class="stat-value">
+            @ActiveJobs.Count
+        </div>
     </div>
 
     <div class="stat-card">
@@ -93,11 +103,13 @@
     <div class="form-grid">
 
         <div class="form-group">
+
             <label>Search</label>
 
             <input placeholder="Title, company, location..."
                    @bind="searchText"
                    @bind:event="oninput" />
+
         </div>
 
         <div class="form-group">
@@ -158,7 +170,9 @@
 <section class="panel">
 
     <div class="panel-header">
+
         <h2>Job Results (@FilteredJobs.Count)</h2>
+
     </div>
 
     @if (FilteredJobs.Count == 0)
@@ -205,7 +219,12 @@
                                         </span>
                                     }
 
-                                    @job.Title
+                                    <a class="job-details-link"
+                                       href="@($"jobs/{job.Id}")">
+
+                                        @job.Title
+
+                                    </a>
 
                                 </div>
 
@@ -270,9 +289,13 @@ Open @source.SourceType
 
                             </td>
 
-                            <td>@job.DisplayCompany</td>
+                            <td>
+                                @job.DisplayCompany
+                            </td>
 
-                            <td>@job.DisplayLocation</td>
+                            <td>
+                                @job.DisplayLocation
+                            </td>
 
                             <td>
 
@@ -289,10 +312,13 @@ Open @source.SourceType
                                 @if (job.LastViewedAt.HasValue)
                                 {
                                     <div class="text-muted viewing-date">
+
                                         Last viewed:
+
                                         @(job.LastViewedAt.Value
                                             .ToLocalTime()
                                             .ToString("yyyy-MM-dd HH:mm"))
+
                                     </div>
                                 }
 
@@ -305,23 +331,32 @@ Open @source.SourceType
                                 </span>
 
                                 <div class="viewing-date">
+
                                     <a class="job-source"
                                        href="@($"applications/job/{job.Id}")">
                                         Manage Application
                                     </a>
+
                                 </div>
 
                             </td>
 
                             <td>
+
                                 @(job.DiscoveredAt
                                     .ToLocalTime()
                                     .ToString("yyyy-MM-dd"))
+
                             </td>
 
                             <td>
 
                                 <div class="job-action-grid">
+
+                                    <a class="button-secondary details-button"
+                                       href="@($"jobs/{job.Id}")">
+                                        Details
+                                    </a>
 
                                     <button class="button-secondary"
                                             disabled="@isBusy"
@@ -402,12 +437,11 @@ Archive
 @code {
     private List<JobModel> jobs = new();
 
-    private Dictionary<Guid, ApplicationStage> stages = new();
+    private Dictionary<Guid, ApplicationStage>
+        stages = new();
 
     private string searchText = string.Empty;
-
     private string selectedStage = string.Empty;
-
     private string viewFilter = "all";
 
     private bool savedOnly;
@@ -457,6 +491,8 @@ Archive
 
             .ThenByDescending(x => x.DiscoveredAt)
 
+            .ThenBy(x => x.Id)
+
             .ToList();
 
     protected override async Task OnInitializedAsync()
@@ -464,14 +500,15 @@ Archive
         await LoadAsync();
     }
 
-    private async Task LoadAsync()
+    private Task LoadAsync()
     {
-        await RunAsync(RefreshDataAsync);
+        return RunAsync(RefreshDataAsync);
     }
 
     private async Task RefreshDataAsync()
     {
-        var newJobs = await Api.GetJobsAsync();
+        var newJobs =
+            await Api.GetJobsAsync();
 
         var applications =
             await Api.GetApplicationsAsync();
@@ -481,7 +518,6 @@ Archive
             x => x.Stage);
 
         jobs = newJobs;
-
         stages = newStages;
     }
 
@@ -497,6 +533,7 @@ Archive
         searchText = string.Empty;
         selectedStage = string.Empty;
         viewFilter = "all";
+
         savedOnly = false;
         showIgnored = false;
         showArchived = false;
@@ -564,7 +601,6 @@ Archive
             return;
 
         isBusy = true;
-
         errorMessage = null;
 
         try
@@ -614,9 +650,9 @@ Archive
                    UriKind.Absolute,
                    out var uri)
             &&
-            (
-                uri.Scheme == Uri.UriSchemeHttps ||
-                uri.Scheme == Uri.UriSchemeHttp
-            );
+            (uri.Scheme == Uri.UriSchemeHttps ||
+             uri.Scheme == Uri.UriSchemeHttp)
+            &&
+            string.IsNullOrEmpty(uri.UserInfo);
     }
 }

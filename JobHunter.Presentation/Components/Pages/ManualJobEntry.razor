@@ -1,0 +1,332 @@
+﻿@page "/jobs/new"
+@rendermode InteractiveServer
+@inject JobHunterApiClient Api
+
+<PageTitle>Add Job | JobHunter</PageTitle>
+
+<div class="panel-header">
+    <h1>Add Job Posting</h1>
+
+    <a href="jobs" class="button-secondary">
+        Back to Job Postings
+    </a>
+</div>
+
+<p class="page-description">
+    Manually add a job from an external website.
+</p>
+
+@if (errorMessage is not null)
+{
+    <div class="alert-error" role="alert">
+        @errorMessage
+    </div>
+}
+
+<section class="panel">
+
+    <h2>Job Information</h2>
+
+    <div class="form-group manual-field">
+
+        <label>Original URL *</label>
+
+        <input type="url"
+               placeholder="https://company.com/careers/job"
+               maxlength="2048"
+               disabled="@isBusy"
+               @bind="sourceUrl" />
+
+        <span class="text-muted">
+            The URL is stored as a source link.
+            Automatic website extraction is not enabled yet.
+        </span>
+
+    </div>
+
+    <div class="form-grid">
+
+        <div class="form-group">
+
+            <label>Position *</label>
+
+            <input placeholder="Junior C# Developer"
+                   maxlength="300"
+                   disabled="@isBusy"
+                   @bind="title" />
+
+        </div>
+
+        <div class="form-group">
+
+            <label>Company</label>
+
+            <input placeholder="Company name"
+                   maxlength="200"
+                   disabled="@isBusy"
+                   @bind="company" />
+
+        </div>
+
+        <div class="form-group">
+
+            <label>Location</label>
+
+            <input placeholder="Budapest"
+                   maxlength="200"
+                   disabled="@isBusy"
+                   @bind="location" />
+
+        </div>
+
+        <div class="form-group">
+
+            <label>Work Arrangement</label>
+
+            <select @bind="workArrangement"
+                    disabled="@isBusy">
+
+                @foreach (var arrangement in
+                    Enum.GetValues<WorkArrangement>())
+                {
+                    <option value="@arrangement">
+                        @arrangement
+                    </option>
+                }
+
+            </select>
+
+        </div>
+
+    </div>
+
+    <div class="form-group manual-field">
+
+        <label>Job Description</label>
+
+        <textarea rows="12"
+                  placeholder="Paste or enter the job description..."
+                  disabled="@isBusy"
+                  @bind="description"></textarea>
+
+    </div>
+
+    <p class="text-muted">
+        Fields marked with * are required.
+        Company, location and description are optional.
+    </p>
+
+    <div class="action-group">
+
+        <button class="button-primary"
+                disabled="@isBusy"
+                @onclick="ImportAsync">
+
+            @(isBusy
+                ? "Adding job..."
+                : "Add Job Posting")
+
+        </button>
+
+        <button class="button-secondary"
+                disabled="@isBusy"
+                @onclick="ResetForm">
+            Clear
+        </button>
+
+    </div>
+
+</section>
+
+@if (result is not null)
+{
+    <section class="panel">
+
+        <h2>Import Result</h2>
+
+        @if (!result.WasCreated)
+        {
+            <div class="alert-info">
+                This job already exists.
+                No duplicate job posting was created.
+            </div>
+        }
+        else if (result.MatchType ==
+            DuplicateMatchType.PossibleMatch)
+        {
+            <div class="alert-warning">
+                The job was added, but another posting
+                has similar metadata.
+                Please review both postings.
+            </div>
+        }
+        else
+        {
+            <div class="alert-success">
+                Job posting added successfully.
+            </div>
+        }
+
+        <div class="manual-result">
+
+            <div>
+
+                <h3>@result.Job.Title</h3>
+
+                <p class="text-muted">
+                    @result.Job.DisplayCompany |
+                    @result.Job.DisplayLocation
+                </p>
+
+                <p class="text-muted">
+                    Duplicate match: @result.MatchType
+                </p>
+
+                <p class="text-muted">
+                    Source added:
+                    @(result.SourceWasAdded ? "Yes" : "No")
+                </p>
+
+            </div>
+
+            <span class="status-badge @(result.WasCreated
+                  ? "status-completed"
+                  : "status-pending")">
+
+                @(result.WasCreated
+                    ? "Created"
+                    : "Existing")
+
+            </span>
+
+        </div>
+
+        <div class="action-group">
+
+            <a class="button-primary"
+               href="@($"jobs/{result.Job.Id}")">
+                View Job Details
+            </a>
+
+            @if (result.PossibleDuplicateJobId is Guid duplicateId)
+            {
+                <a class="button-secondary"
+                   href="@($"jobs/{duplicateId}")">
+                    Review Possible Duplicate
+                </a>
+            }
+
+        </div>
+
+    </section>
+}
+
+@code {
+    private string sourceUrl = string.Empty;
+
+    private string title = string.Empty;
+
+    private string? company;
+
+    private string? location;
+
+    private string description = string.Empty;
+
+    private WorkArrangement workArrangement =
+        WorkArrangement.Unknown;
+
+    private CreateJobResultModel? result;
+
+    private bool isBusy;
+
+    private string? errorMessage;
+
+    private async Task ImportAsync()
+    {
+        if (isBusy)
+            return;
+
+        errorMessage = null;
+        result = null;
+
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            errorMessage = "Position is required.";
+            return;
+        }
+
+        if (!IsValidUrl(sourceUrl))
+        {
+            errorMessage =
+                "Enter a valid HTTP or HTTPS source URL.";
+            return;
+        }
+
+        isBusy = true;
+
+        try
+        {
+            var request = new ManualJobImportModel(
+                title.Trim(),
+                company,
+                location,
+                description,
+                workArrangement,
+                sourceUrl.Trim());
+
+            result =
+                await Api.ImportManualJobAsync(request);
+        }
+        catch (HttpRequestException exception)
+            when (exception.StatusCode ==
+                System.Net.HttpStatusCode.BadRequest)
+        {
+            errorMessage =
+                "Invalid job data. Check your URL " +
+                "and the supplied field values.";
+        }
+        catch (Exception)
+        {
+            errorMessage =
+                "The import could not be confirmed. " +
+                "Check the API and existing jobs before retrying.";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private void ResetForm()
+    {
+        sourceUrl = string.Empty;
+        title = string.Empty;
+        company = null;
+        location = null;
+        description = string.Empty;
+
+        workArrangement =
+            WorkArrangement.Unknown;
+
+        result = null;
+        errorMessage = null;
+    }
+
+    private static bool IsValidUrl(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+
+        return Uri.TryCreate(
+                   value.Trim(),
+                   UriKind.Absolute,
+                   out var uri)
+               &&
+               (uri.Scheme == Uri.UriSchemeHttp ||
+                uri.Scheme == Uri.UriSchemeHttps)
+               &&
+               !string.IsNullOrWhiteSpace(uri.Host)
+               &&
+               string.IsNullOrEmpty(uri.UserInfo);
+    }
+}

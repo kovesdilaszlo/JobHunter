@@ -1,0 +1,772 @@
+﻿@page "/jobs/{JobId:guid}"
+@rendermode @(new Microsoft.AspNetCore.Components.Web.InteractiveServerRenderMode(prerender: false))
+@inject JobHunterApiClient Api
+
+<PageTitle>Job Details | JobHunter</PageTitle>
+
+<div class="panel-header">
+    <h1>Job Details</h1>
+
+    <a href="jobs" class="button-secondary">
+        Back to Job Postings
+    </a>
+</div>
+
+@if (errorMessage is not null)
+{
+    <div class="alert-error" role="alert">
+        @errorMessage
+    </div>
+}
+
+@if (successMessage is not null)
+{
+    <div class="alert-success" role="status">
+        @successMessage
+    </div>
+}
+
+@if (isLoading)
+{
+    <section class="panel">
+        Loading job details...
+    </section>
+}
+else if (job is null)
+{
+    <section class="panel empty-state">
+        @if (errorMessage is null)
+        {
+            <p>Job posting not found.</p>
+        }
+
+        <button class="button-secondary"
+                @onclick="RefreshAsync">
+            Retry
+        </button>
+    </section>
+}
+else
+{
+    <section class="panel">
+
+        <div class="panel-header">
+
+            <div>
+                <h2 class="details-title">
+                    @job.Title
+                </h2>
+
+                <div class="details-subtitle">
+                    @job.DisplayCompany |
+                    @job.DisplayLocation
+                </div>
+            </div>
+
+            <span class="status-badge @ApplicationStageDisplay.GetCssClass(CurrentStage)">
+                @ApplicationStageDisplay.GetLabel(CurrentStage)
+            </span>
+
+        </div>
+
+        <div class="details-flags">
+
+            <span class="status-badge @(job.IsViewed
+                  ? "status-pending"
+                  : "status-applied")">
+
+                @(job.IsViewed ? "Viewed" : "Unread")
+
+            </span>
+
+            @if (job.IsSaved)
+            {
+                <span class="status-badge status-saved">
+                    Saved
+                </span>
+            }
+
+            @if (job.IsIgnored)
+            {
+                <span class="status-badge status-interview">
+                    Ignored
+                </span>
+            }
+
+            @if (job.IsArchived)
+            {
+                <span class="status-badge">
+                    Archived
+                </span>
+            }
+
+        </div>
+
+        <div class="details-grid">
+
+            <div class="detail-field">
+                <label>Company</label>
+                <strong>@job.DisplayCompany</strong>
+            </div>
+
+            <div class="detail-field">
+                <label>Location</label>
+                <strong>@job.DisplayLocation</strong>
+            </div>
+
+            <div class="detail-field">
+                <label>Work Arrangement</label>
+                <strong>@job.WorkArrangement</strong>
+            </div>
+
+            <div class="detail-field">
+                <label>Discovered At</label>
+                <strong>@FormatDate(job.DiscoveredAt)</strong>
+            </div>
+
+            <div class="detail-field">
+                <label>First Viewed</label>
+                <strong>@FormatDate(job.FirstViewedAt)</strong>
+            </div>
+
+            <div class="detail-field">
+                <label>Last Viewed</label>
+                <strong>@FormatDate(job.LastViewedAt)</strong>
+            </div>
+
+            <div class="detail-field">
+                <label>Saved</label>
+                <strong>@(job.IsSaved ? "Yes" : "No")</strong>
+            </div>
+
+            <div class="detail-field">
+                <label>Application Stage</label>
+                <strong>
+                    @ApplicationStageDisplay.GetLabel(CurrentStage)
+                </strong>
+            </div>
+
+        </div>
+
+        <div class="action-group details-actions">
+
+            <button class="button-primary"
+                    disabled="@(isBusy || isEditing)"
+                    @onclick="BeginEdit">
+                Edit Job
+            </button>
+
+            <button class="button-secondary"
+                    disabled="@(isBusy || isEditing)"
+                    @onclick="ToggleSavedAsync">
+
+                @(job.IsSaved ? "Unsave" : "Save")
+
+            </button>
+
+            <button class="button-secondary"
+                    disabled="@(isBusy || isEditing)"
+                    @onclick="ToggleViewedAsync">
+
+                @(job.IsViewed
+                    ? "Mark unread"
+                    : "Mark viewed")
+
+            </button>
+
+            <button class="button-secondary"
+                    disabled="@(isBusy || isEditing)"
+                    @onclick="ToggleIgnoredAsync">
+
+                @(job.IsIgnored ? "Unignore" : "Ignore")
+
+            </button>
+
+            <button class="@(job.IsArchived
+                    ? "button-secondary"
+                    : "button-danger")"
+                    disabled="@(isBusy || isEditing)"
+                    @onclick="ToggleArchivedAsync">
+
+                @(job.IsArchived ? "Restore" : "Archive")
+
+            </button>
+
+            <button class="button-secondary"
+                    disabled="@(isBusy || isEditing)"
+                    @onclick="RefreshAsync">
+                Refresh
+            </button>
+
+        </div>
+
+    </section>
+
+    @if (isEditing)
+    {
+        <section class="panel">
+
+            <h2>Edit Job Details</h2>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label>Position *</label>
+                    <input @bind="editTitle"
+                           maxlength="300"
+                           disabled="@isBusy" />
+                </div>
+
+                <div class="form-group">
+                    <label>Company</label>
+                    <input @bind="editCompany"
+                           maxlength="200"
+                           disabled="@isBusy" />
+                </div>
+
+                <div class="form-group">
+                    <label>Location</label>
+                    <input @bind="editLocation"
+                           maxlength="200"
+                           disabled="@isBusy" />
+                </div>
+
+                <div class="form-group">
+                    <label>Work Arrangement</label>
+
+                    <select @bind="editArrangement"
+                            disabled="@isBusy">
+
+                        @foreach (var arrangement in
+                            Enum.GetValues<WorkArrangement>())
+                        {
+                            <option value="@arrangement">
+                                @arrangement
+                            </option>
+                        }
+
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Description</label>
+
+                <textarea rows="12"
+                          @bind="editDescription"
+                          disabled="@isBusy"></textarea>
+
+            </div>
+
+            <p class="text-muted">
+                Source URLs and application history
+                are preserved when editing job details.
+            </p>
+
+            <div class="action-group details-actions">
+
+                <button class="button-primary"
+                        disabled="@isBusy"
+                        @onclick="SaveDetailsAsync">
+                    Save Changes
+                </button>
+
+                <button class="button-secondary"
+                        disabled="@isBusy"
+                        @onclick="CancelEdit">
+                    Cancel
+                </button>
+
+            </div>
+
+        </section>
+    }
+
+    <section class="panel">
+
+        <h2>Job Description</h2>
+
+        @if (string.IsNullOrWhiteSpace(job.Description))
+        {
+            <div class="empty-state">
+                No description available.
+            </div>
+        }
+        else
+        {
+            <div class="job-description">
+                @job.Description
+            </div>
+        }
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Original Sources (@job.Sources.Count)</h2>
+
+        @if (job.Sources.Count == 0)
+        {
+            <div class="empty-state">
+                No sources available.
+            </div>
+        }
+        else
+        {
+            @foreach (var source in job.Sources)
+            {
+                <div class="source-entry"
+                     @key="source.Id">
+
+                    <div class="source-info">
+
+                        <strong>@source.SourceType</strong>
+
+                        <div class="source-url">
+                            @source.OriginalUrl
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(
+                            source.ExternalId))
+                        {
+                            <div class="text-muted">
+                                External ID: @source.ExternalId
+                            </div>
+                        }
+
+                    </div>
+
+                    @if (IsSafeUrl(source.OriginalUrl))
+                    {
+                        @if (!isBusy && !isEditing)
+                        {
+                            <a class="button-primary"
+                               href="@source.OriginalUrl"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               @onclick="RecordSourceOpenAsync">
+                                Open Source
+                            </a>
+                        }
+                    }
+                    else
+                    {
+                        <span class="text-muted">
+                            Invalid source URL
+                        </span>
+                    }
+
+                </div>
+            }
+        }
+
+    </section>
+
+    <section class="panel">
+
+        <div class="panel-header">
+
+            <h2>Application Tracking</h2>
+
+            <a class="button-primary"
+               href="@($"applications/job/{job.Id}")">
+
+                @(application is null
+                    ? "Start Tracking"
+                    : "Manage Application")
+
+            </a>
+
+        </div>
+
+        @if (application is null)
+        {
+            <p class="text-muted">
+                No application is currently tracked.
+            </p>
+        }
+        else
+        {
+            <div class="details-grid">
+
+                <div class="detail-field">
+                    <label>Current Stage</label>
+                    <strong>
+                        @ApplicationStageDisplay.GetLabel(
+                            application.Stage)
+                    </strong>
+                </div>
+
+                <div class="detail-field">
+                    <label>Applied At</label>
+                    <strong>
+                        @FormatDate(application.AppliedAt)
+                    </strong>
+                </div>
+
+                <div class="detail-field">
+                    <label>Interview Date</label>
+                    <strong>
+                        @FormatDate(
+                            application.InterviewScheduledAt)
+                    </strong>
+                </div>
+
+                <div class="detail-field">
+                    <label>Next Action</label>
+                    <strong>
+                        @(application.NextAction ?? "-")
+                    </strong>
+                </div>
+
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(
+                application.Notes))
+            {
+                <h3>Application Notes</h3>
+
+                <p class="job-description">
+                    @application.Notes
+                </p>
+            }
+        }
+
+    </section>
+}
+
+@code {
+    [Parameter]
+    public Guid JobId { get; set; }
+
+    private JobModel? job;
+
+    private JobApplicationModel? application;
+
+    private Guid? openedJobId;
+
+    private bool isLoading = true;
+    private bool isBusy;
+    private bool isEditing;
+
+    private string? errorMessage;
+    private string? successMessage;
+
+    private string editTitle = string.Empty;
+    private string? editCompany;
+    private string? editLocation;
+    private string editDescription = string.Empty;
+
+    private WorkArrangement editArrangement =
+        WorkArrangement.Unknown;
+
+    private ApplicationStage CurrentStage =>
+        application?.Stage ??
+        ApplicationStage.NotApplied;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (openedJobId == JobId)
+            return;
+
+        openedJobId = JobId;
+
+        isEditing = false;
+
+        await LoadAsync(markAsViewed: true);
+    }
+
+    private async Task LoadAsync(bool markAsViewed)
+    {
+        isLoading = true;
+
+        errorMessage = null;
+        successMessage = null;
+
+        job = null;
+        application = null;
+
+        var requestedId = JobId;
+
+        try
+        {
+            var loadedJob =
+                await Api.GetJobByIdAsync(requestedId);
+
+            if (requestedId != JobId)
+                return;
+
+            job = loadedJob;
+
+            if (job is null)
+                return;
+
+            if (markAsViewed)
+            {
+                try
+                {
+                    await Api.SetJobViewedAsync(
+                        requestedId,
+                        true);
+
+                    loadedJob =
+                        await Api.GetJobByIdAsync(requestedId);
+
+                    if (requestedId != JobId)
+                        return;
+
+                    job = loadedJob;
+                }
+                catch (Exception)
+                {
+                    if (requestedId != JobId)
+                        return;
+
+                    errorMessage =
+                        "The job was opened, but its viewing " +
+                        "status could not be saved or refreshed.";
+                }
+            }
+
+            var loadedApplication =
+                await Api.GetApplicationByJobIdAsync(
+                    requestedId);
+
+            if (requestedId == JobId)
+            {
+                application = loadedApplication;
+            }
+        }
+        catch (Exception)
+        {
+            if (requestedId == JobId)
+            {
+                errorMessage =
+                    "Could not load all job details. " +
+                    "Check the API connection.";
+            }
+        }
+        finally
+        {
+            if (requestedId == JobId)
+            {
+                isLoading = false;
+            }
+        }
+    }
+
+    private Task RefreshAsync()
+    {
+        return LoadAsync(markAsViewed: false);
+    }
+
+    private async Task RefreshDataAsync()
+    {
+        var requestedId = JobId;
+
+        var updatedJob =
+            await Api.GetJobByIdAsync(requestedId);
+
+        var updatedApplication =
+            updatedJob is null
+                ? null
+                : await Api.GetApplicationByJobIdAsync(
+                    requestedId);
+
+        if (requestedId != JobId)
+            return;
+
+        job = updatedJob;
+        application = updatedApplication;
+    }
+
+    private void BeginEdit()
+    {
+        if (job is null || isBusy)
+            return;
+
+        editTitle = job.Title;
+        editCompany = job.Company;
+        editLocation = job.Location;
+        editDescription = job.Description;
+        editArrangement = job.WorkArrangement;
+
+        errorMessage = null;
+        successMessage = null;
+
+        isEditing = true;
+    }
+
+    private void CancelEdit()
+    {
+        isEditing = false;
+
+        errorMessage = null;
+        successMessage = null;
+    }
+
+    private Task SaveDetailsAsync()
+    {
+        if (string.IsNullOrWhiteSpace(editTitle))
+        {
+            errorMessage = "Position is required.";
+            return Task.CompletedTask;
+        }
+
+        return RunAsync(async () =>
+        {
+            var request = new UpdateJobDetailsModel(
+                editTitle.Trim(),
+                editCompany,
+                editLocation,
+                editDescription,
+                editArrangement);
+
+            await Api.UpdateJobDetailsAsync(
+                JobId,
+                request);
+
+            isEditing = false;
+        }, "Job details updated.");
+    }
+
+    private Task ToggleViewedAsync()
+    {
+        if (job is null)
+            return Task.CompletedTask;
+
+        var viewed = !job.IsViewed;
+
+        return RunAsync(
+            () => Api.SetJobViewedAsync(JobId, viewed),
+            viewed
+                ? "Job marked as viewed."
+                : "Job marked as unread.");
+    }
+
+    private Task RecordSourceOpenAsync()
+    {
+        return RunAsync(
+            () => Api.SetJobViewedAsync(JobId, true),
+            "Viewing status updated.");
+    }
+
+    private Task ToggleSavedAsync()
+    {
+        if (job is null)
+            return Task.CompletedTask;
+
+        var saved = !job.IsSaved;
+
+        return RunAsync(
+            () => Api.SetJobSavedAsync(JobId, saved),
+            saved
+                ? "Job saved."
+                : "Bookmark removed.");
+    }
+
+    private Task ToggleIgnoredAsync()
+    {
+        if (job is null)
+            return Task.CompletedTask;
+
+        var ignored = !job.IsIgnored;
+
+        return RunAsync(
+            () => Api.SetJobIgnoredAsync(JobId, ignored),
+            ignored
+                ? "Job ignored."
+                : "Job is no longer ignored.");
+    }
+
+    private Task ToggleArchivedAsync()
+    {
+        if (job is null)
+            return Task.CompletedTask;
+
+        var archived = job.IsArchived;
+
+        return RunAsync(
+            () => archived
+                ? Api.RestoreJobAsync(JobId)
+                : Api.ArchiveJobAsync(JobId),
+            archived
+                ? "Job restored."
+                : "Job archived.");
+    }
+
+    private async Task RunAsync(
+        Func<Task> action,
+        string message)
+    {
+        if (isBusy || isLoading)
+            return;
+
+        isBusy = true;
+
+        errorMessage = null;
+        successMessage = null;
+
+        var requestedId = JobId;
+
+        try
+        {
+            await action();
+
+            if (requestedId != JobId)
+                return;
+
+            await RefreshDataAsync();
+
+            if (requestedId == JobId)
+            {
+                successMessage = message;
+            }
+        }
+        catch (HttpRequestException exception)
+            when (exception.StatusCode ==
+                System.Net.HttpStatusCode.BadRequest)
+        {
+            if (requestedId == JobId)
+            {
+                errorMessage =
+                    "Invalid job details. Check your input.";
+            }
+        }
+        catch (Exception)
+        {
+            if (requestedId == JobId)
+            {
+                errorMessage =
+                    "The operation failed or could not " +
+                    "be refreshed. Refresh and retry.";
+            }
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private static string FormatDate(
+        DateTimeOffset? value)
+    {
+        return value?.ToLocalTime()
+            .ToString("yyyy-MM-dd HH:mm") ?? "-";
+    }
+
+    private static bool IsSafeUrl(string url)
+    {
+        return Uri.TryCreate(
+                   url,
+                   UriKind.Absolute,
+                   out var uri)
+               &&
+               (uri.Scheme == Uri.UriSchemeHttp ||
+                uri.Scheme == Uri.UriSchemeHttps)
+               &&
+               string.IsNullOrEmpty(uri.UserInfo);
+    }
+}

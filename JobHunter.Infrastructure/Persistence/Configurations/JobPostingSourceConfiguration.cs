@@ -1,5 +1,4 @@
-﻿
-using JobHunter.Domain.Entities;
+﻿using JobHunter.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -13,29 +12,46 @@ public sealed class JobPostingSourceConfiguration
     {
         builder.ToTable("JobPostingSources");
 
+        // Primary key
+
         builder.HasKey(x => x.Id);
 
+        builder.Property(x => x.Id)
+            .ValueGeneratedNever();
+
+        // Properties
+
         builder.Property(x => x.SourceType)
-            .HasConversion<int>();
+            .HasConversion<int>()
+            .IsRequired();
+
+        builder.Property(x => x.OriginalUrl)
+            .HasMaxLength(2048)
+            .IsRequired();
+
+        builder.Property(x => x.NormalizedUrl)
+            .HasMaxLength(2048)
+            .IsRequired();
+
+        builder.Property(x => x.UrlFingerprint)
+            .HasMaxLength(64)
+            .IsUnicode(false)
+            .IsRequired();
 
         builder.Property(x => x.ExternalId)
             .HasMaxLength(450);
 
-        builder.Property(x => x.OriginalUrl)
-            .IsRequired()
-            .HasMaxLength(2048);
-
-        builder.Property(x => x.NormalizedUrl)
-            .IsRequired()
-            .HasMaxLength(2048);
-
-        builder.Property(x => x.UrlFingerprint)
-            .IsRequired()
-            .HasMaxLength(64)
-            .IsUnicode(false);
-
         builder.Property(x => x.DiscoveredAt)
             .IsRequired();
+
+        builder.Property(x => x.LastSeenAt);
+
+        builder.Property(x => x.JobPostingId)
+            .IsRequired();
+
+        // Indexes
+
+        builder.HasIndex(x => x.JobPostingId);
 
         builder.HasIndex(x => new
         {
@@ -53,7 +69,5 @@ public sealed class JobPostingSourceConfiguration
         .IsUnique();
 
         builder.HasIndex(x => x.UrlFingerprint);
-
-        builder.HasIndex(x => x.JobPostingId);
     }
 }

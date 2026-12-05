@@ -16,9 +16,7 @@ public sealed class JobHunterApiClient
                 nameof(httpClient));
     }
 
-    // =========================
     // Job postings
-    // =========================
 
     public Task<List<JobModel>> GetJobsAsync(
         CancellationToken cancellationToken = default)
@@ -66,9 +64,40 @@ public sealed class JobHunterApiClient
             cancellationToken);
     }
 
-    // =========================
+    // Job editing and manual import
+
+    public async Task UpdateJobDetailsAsync(
+        Guid id,
+        UpdateJobDetailsModel request,
+        CancellationToken cancellationToken = default)
+    {
+        using var response =
+            await _httpClient.PutAsJsonAsync(
+                $"api/jobs/{id}/details",
+                request,
+                cancellationToken);
+
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<CreateJobResultModel>
+        ImportManualJobAsync(
+            ManualJobImportModel request,
+            CancellationToken cancellationToken = default)
+    {
+        using var response =
+            await _httpClient.PostAsJsonAsync(
+                "api/jobs/import-url",
+                request,
+                cancellationToken);
+
+        return await ReadRequiredAsync<
+            CreateJobResultModel>(
+                response,
+                cancellationToken);
+    }
+
     // Job interactions
-    // =========================
 
     public Task SetJobViewedAsync(
         Guid id,
@@ -103,9 +132,7 @@ public sealed class JobHunterApiClient
             cancellationToken);
     }
 
-    // =========================
     // Applications
-    // =========================
 
     public Task<List<JobApplicationModel>>
         GetApplicationsAsync(
@@ -196,9 +223,7 @@ public sealed class JobHunterApiClient
             cancellationToken);
     }
 
-    // =========================
     // Search profiles
-    // =========================
 
     public Task<List<SearchProfileModel>>
         GetSearchProfilesAsync(
@@ -259,9 +284,7 @@ public sealed class JobHunterApiClient
             cancellationToken);
     }
 
-    // =========================
     // Search execution
-    // =========================
 
     public async Task<SearchExecutionModel> StartSearchAsync(
         StartSearchModel request,
@@ -298,9 +321,7 @@ public sealed class JobHunterApiClient
             cancellationToken);
     }
 
-    // =========================
     // API quota
-    // =========================
 
     public async Task<ApiQuotaModel> GetQuotaAsync(
         CancellationToken cancellationToken = default)
@@ -313,9 +334,7 @@ public sealed class JobHunterApiClient
                 "The API returned no quota information.");
     }
 
-    // =========================
     // HTTP helpers
-    // =========================
 
     private async Task<List<T>> GetListAsync<T>(
         string url,
