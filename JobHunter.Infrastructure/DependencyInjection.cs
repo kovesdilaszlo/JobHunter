@@ -1,4 +1,4 @@
-﻿using JobHunter.Application.Interfaces;
+using JobHunter.Application.Interfaces;
 using JobHunter.Infrastructure.Persistence;
 using JobHunter.Infrastructure.Providers.Jooble;
 using JobHunter.Infrastructure.Repositories;
@@ -43,6 +43,8 @@ public static class DependencyInjection
         services.AddScoped<
             ISearchExecutionRepository,
             SearchExecutionRepository>();
+
+        services.AddScoped<IProfessionalProfileRepository, ProfessionalProfileRepository>();
 
         // Time provider
 

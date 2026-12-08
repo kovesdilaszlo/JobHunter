@@ -32,6 +32,17 @@ Interaction PATCH bodies: `isViewed`, `isSaved`, `isIgnored` respectively (boole
 
 FR-14 (1.2.D) uses existing GET /api/jobs and GET /api/applications responses; no new query parameters or routes required initially. Job DTO exposes IsViewed, FirstViewedAt, LastViewedAt, IsSaved and IsIgnored. Server-side filter/sort/pagination contracts are deferred.
 
+## Professional profile contracts (v1.3 implementation; local verification pending)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | /api/professional-profile | Return the one saved profile, or 404 |
+| PUT | /api/professional-profile | Create or atomically replace the complete editable profile and entry collection |
+| DELETE | /api/professional-profile?version={guid} | Delete the profile and entries; requires current version |
+| GET | /api/professional-profile/export | Download saved JSON, including contact details |
+
+PUT body: `version` (null on first create), `identity` (fullName, email?, phone?, location?, headline?, summary?, portfolioUrl?, linkedInUrl?), `entries` (id, kind, title, category?, organization?, level?, description?, evidence?, url?, startDate?, endDate?, evidenceEntryId?, isVerified). Numeric kind: Skill=0, Experience=1, Education=2, Project=3, Language=4, Certification=5. `200` with the saved profile and new version; `400` for invalid data; `409` for stale versions or competing creation. `DELETE` returns 204, 404 or 409. Responses are not cacheable. Local-only, no public deployment before authentication. Entry creation/update/removal uses the same atomic PUT rather than independent endpoints.
+
 ## Planned contracts (proposal, not live)
 | Method | Path | Purpose |
 |---|---|---|
@@ -40,9 +51,6 @@ FR-14 (1.2.D) uses existing GET /api/jobs and GET /api/applications responses; n
 | GET / PUT / DELETE | /api/sources/{id} | Read/edit/delete or deactivate if referenced |
 | POST | /api/sources/{id}/test | Bounded approved source test |
 | PUT | /api/search-profiles/{id}/sources | Set source instance IDs |
-| GET / PUT | /api/professional-profile | Read/update personal facts |
-| GET / POST | /api/professional-profile/skills | List/add skills |
-| PUT / DELETE | /api/professional-profile/skills/{id} | Edit/delete skill |
 | POST | /api/jobs/{id}/match | Explain matched/missing skills |
 | GET / POST | /api/cvs | List/generate CV draft |
 | GET | /api/cvs/{id} | Document and versions |

@@ -17,6 +17,14 @@ Current unique source indexes: source type/external ID (non-null) and source typ
 
 Current tracking schema is based on the reported completion of AllowMissingJobMetadata, AddJobInteractionTracking and AddApplicationLifecycle; verify migration history on the actual database. FR-14 requires no schema migration or new indexes for in-memory filtering. Saved is IsSaved, never legacy Status; stage is JobApplication.Stage. Unknown values remain nullable. If server-side filtering is introduced later, review query plans and indexes then.
 
+## v1.3 profile schema (implementation prepared)
+
+`ProfessionalProfiles`: integer singleton key (database check `Id = 1`), application-managed Guid concurrency version, required full name, optional contact fields, city/region, headline, summary and portfolio/LinkedIn URLs, UTC update timestamp.
+
+`ProfileEntries`: Guid key, required parent foreign key (cascade), discriminator Kind (six kinds), title, optional category, organization, proficiency, description, evidence, URL, nullable dates, logical evidence-entry identifier, user confirmation flag, sort order. Index `(ProfessionalProfileId, Kind)`. The aggregate validates evidence links to existing projects/experience on every save. The logical reference is not an independent DB FK so the aggregate can be updated and deleted atomically without self-FK cascade ordering problems. Profile data is stored separately from jobs and applications. No historical dates are fabricated.
+
+The planned per-kind tables below are replaced in v1.3 by a shared discriminated `ProfileEntries` table, with per-kind domain validation. The CV generator can select entries by kind without parsing arbitrary JSON.
+
 ## Proposed additive changes
 | Entity | Fields / purpose |
 |---|---|
@@ -25,9 +33,6 @@ Current tracking schema is based on the reported completion of AllowMissingJobMe
 | JobPostingSource (extend) | JobSourceId FK; instance-scoped external ID and fingerprint constraints after backfill |
 | SearchExecution (extend) | JobSourceId?, failed count, safe error categories, scheduled slot reference |
 | SearchScheduleRun | Id, scheduled UTC slot, state; unique slot for configured schedule |
-| ProfessionalProfile | Id, display name, optional contact/location/links, summary, preferred language |
-| ProfileSkill | Id, ProfileId, canonical name, category, proficiency, evidence, optional last-used date |
-| WorkExperience / Education / PortfolioProject / ProfileLanguage / Certification | Id, ProfileId, user-entered facts, dates and optional evidence/links |
 | RoleTemplate | Id, name, weighted skill tags, language and section preferences |
 | CvDocument | Id, ProfileId, JobPostingId?, RoleTemplateId?, title, created timestamp |
 | CvVersion | Id, CvDocumentId, version number, immutable content snapshot, language, template version, created timestamp, approval timestamp? |
@@ -42,12 +47,7 @@ erDiagram
   JobSearchProfile ||--o{ SearchProfileSource : selects
   JobSource ||--o{ SearchProfileSource : selected_by
   JobSearchProfile ||--o{ SearchExecution : runs
-  ProfessionalProfile ||--o{ ProfileSkill : owns
-  ProfessionalProfile ||--o{ WorkExperience : owns
-  ProfessionalProfile ||--o{ Education : owns
-  ProfessionalProfile ||--o{ PortfolioProject : owns
-  ProfessionalProfile ||--o{ ProfileLanguage : owns
-  ProfessionalProfile ||--o{ Certification : owns
+  ProfessionalProfile ||--o{ ProfileEntry : owns
   ProfessionalProfile ||--o{ CvDocument : owns
   JobPosting o|--o{ CvDocument : targets
   RoleTemplate o|--o{ CvDocument : guides

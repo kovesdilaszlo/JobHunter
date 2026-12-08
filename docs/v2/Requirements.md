@@ -15,7 +15,7 @@ Personal, initially single-user application. Target positions: Junior C#/.NET De
 | FR-07 | Job details, manual URL entry and editable missing metadata | Planned |
 | FR-08 | Configure multiple source instances per search profile; authorized API, RSS, HTML/JSON-LD and browser extraction; manual links and permitted email alerts | Planned |
 | FR-09 | Automatic twice-daily search and bounded startup catch-up; configurable Europe/Budapest schedule | Planned |
-| FR-10 | Maintain professional profile, skills, evidence, education, experience, projects, languages and certifications | Planned |
+| FR-10 | Maintain professional profile, skills, evidence, education, experience, projects, languages and certifications | Implementation prepared; verification pending |
 | FR-11 | Generate role-specific or posting-specific CV from verified profile; preview, edit, version, export PDF/DOCX | Planned |
 | FR-12 | Skill matching, missing requirements, dashboard and application analytics | Planned |
 | FR-13 | CSV/Excel export, reminders, company watchlist/blacklist and interview calendar | Later |

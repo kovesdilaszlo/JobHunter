@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text.Json;
 using JobHunter.API;
 using JobHunter.Application.Interfaces;
@@ -100,6 +100,8 @@ public sealed class ApiStartupTests
     [InlineData(typeof(ISearchExecutionService))]
     [InlineData(typeof(ISearchImportRunner))]
     [InlineData(typeof(IApiQuotaService))]
+    [InlineData(typeof(IProfessionalProfileRepository))]
+    [InlineData(typeof(IProfessionalProfileService))]
     public void RequiredService_CanBeResolved(
         Type serviceType)
     {
@@ -117,6 +119,7 @@ public sealed class ApiStartupTests
     [InlineData(typeof(IJobApplicationRepository))]
     [InlineData(typeof(IJobSearchProfileRepository))]
     [InlineData(typeof(ISearchExecutionRepository))]
+    [InlineData(typeof(IProfessionalProfileRepository))]
     public void Repository_HasSingleRegistration(
         Type repositoryType)
     {

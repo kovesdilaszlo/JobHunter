@@ -14,8 +14,8 @@ Status: [x] completed or reported completed; [ ] planned or not yet verified. Co
 |---|---|---|
 | v1.0.0 | Core Application | Completed |
 | v1.1.0 | Import Quality | Completed, reported |
-| v1.2.0 | Application Tracker | In progress: A and B complete |
-| v1.3.0 | Professional Profile | Planned |
+| v1.2.0 | Application Tracker | Closed by developer; 529 passing tests reported before v1.3 |
+| v1.3.0 | Professional Profile | Implementation prepared; local build, migration and acceptance pending |
 | v1.4.0 | CV Generator | Planned |
 | v1.5.0 | Multi-source Search | Planned |
 | v1.6.0 | Automatic Search | Planned |
@@ -150,6 +150,8 @@ Acceptance: independently filter Company and Location, combine these with applic
 - [ ] E – Persistence, tests and release.
 
 Acceptance: one editable professional profile containing verified skills, experience and supporting evidence.
+
+v1.3 implementation package: all A–E code prepared together (profile aggregate, six entry kinds, evidence links, API, bilingual editor, JSON export, delete, additive EF migration and tests). Checkboxes remain open until the local acceptance run succeeds. Skill verification is a user attestation backed by supplied evidence, not independent validation. See [ProfessionalProfile.md](ProfessionalProfile.md).
 
 ## v1.4.0 – CV Generator (FR-11–12)
 

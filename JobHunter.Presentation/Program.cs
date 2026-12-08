@@ -59,6 +59,12 @@ builder.Services.AddHttpClient<JobHunterApiClient>(
         client.Timeout = TimeSpan.FromMinutes(5);
     });
 
+builder.Services.AddHttpClient<ProfessionalProfileApiClient>(client =>
+{
+    client.BaseAddress = new Uri(apiBaseUrl);
+    client.Timeout = TimeSpan.FromMinutes(1);
+});
+
 // Presentation services
 
 builder.Services.AddScoped<JobFilteringService>();

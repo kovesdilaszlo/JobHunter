@@ -1,4 +1,4 @@
-﻿@using System.Globalization
+@using System.Globalization
 @using Microsoft.AspNetCore.Components.Routing
 @using static JobHunter.Presentation.Localization.UiText
 
@@ -102,6 +102,11 @@
                                               width="6" height="4"
                                               rx="1" />
                                         <path d="M9 11h6M9 15h6M9 18h4" />
+                                        break;
+
+                                    case "profile":
+                                        <circle cx="12" cy="7" r="4" />
+                                        <path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" />
                                         break;
 
                                     case "search":
@@ -362,6 +367,20 @@
 
                             T("Application history",
                               "Jelentkezési előzmények")
+                        }),
+                    new(
+                        T("Professional Profile", "Szakmai profil"),
+                        "professional-profile",
+                        "profile",
+                        T("Maintain your professional information and supporting evidence.",
+                          "Szakmai adatok és igazoló bizonyítékok kezelése."),
+                        new[]
+                        {
+                            T("Contact information", "Kapcsolati adatok"),
+                            T("Skills and evidence", "Készségek és bizonyítékok"),
+                            T("Experience, education and projects", "Tapasztalat, tanulmányok és projektek"),
+                            T("Languages and certifications", "Nyelvek és tanúsítványok"),
+                            T("Export or delete your profile", "Profil exportálása vagy törlése")
                         })
                 }),
 

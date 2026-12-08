@@ -55,6 +55,8 @@ builder.Services.AddScoped<
     IJobSearchProfileService,
     JobSearchProfileService>();
 
+builder.Services.AddScoped<IProfessionalProfileService, ProfessionalProfileService>();
+
 // Import concurrency
 
 builder.Services.AddSingleton<

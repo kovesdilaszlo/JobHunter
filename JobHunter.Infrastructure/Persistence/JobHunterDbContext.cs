@@ -1,4 +1,3 @@
-﻿
 using JobHunter.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -34,6 +33,10 @@ public sealed class JobHunterDbContext : DbContext
 
     public DbSet<ApiQuotaUsage> ApiQuotaUsages =>
         Set<ApiQuotaUsage>();
+
+    public DbSet<ProfessionalProfile> ProfessionalProfiles => Set<ProfessionalProfile>();
+
+    public DbSet<ProfileEntry> ProfileEntries => Set<ProfileEntry>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)

@@ -1,0 +1,332 @@
+@page "/professional-profile"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using static JobHunter.Presentation.Localization.ProfessionalProfileText
+@inject ProfessionalProfileApiClient Api
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>@T("Professional Profile", "Szakmai profil") | JobHunter</PageTitle>
+
+<div class="profile-heading">
+    <div>
+        <h1>@T("Professional Profile", "Szakmai profil")</h1>
+        <p class="page-description">@T("Maintain a truthful, evidence-based profile for future CVs.", "Valós adatokon és bizonyítékokon alapuló szakmai profil a későbbi önéletrajzokhoz.")</p>
+    </div>
+    <div class="profile-actions">
+        <button type="button" class="button-secondary" disabled="@busy" @onclick="ReloadAsync">
+            @T("Reload", "Újratöltés")
+        </button>
+        <button type="button" class="button-secondary" disabled="@(busy || draft.Version is null)" @onclick="ExportAsync">
+            @T("Export saved JSON", "Mentett profil exportálása (JSON)")
+        </button>
+        <button type="button" class="button-primary" disabled="@(busy || !loaded)" @onclick="SaveAsync">
+            @T("Save profile", "Profil mentése")
+        </button>
+    </div>
+</div>
+
+@if (busy)
+{
+    <div class="alert-info" role="status">@T("Processing profile...", "Profilművelet folyamatban...")</div>
+}
+@if (error is not null)
+{
+    <div class="alert-error" role="alert">@error</div>
+}
+@if (success is not null)
+{
+    <div class="alert-success" role="status">@success</div>
+}
+
+@if (loaded)
+{
+    <div class="profile-notice">
+        @T("Edits are saved together. Save before leaving the page. Only enter contact details you want to keep locally. Export includes those details; handle the file carefully.", "A módosítások együtt kerülnek mentésre. Oldalváltás előtt ments. Csak helyben tárolni kívánt kapcsolati adatokat adj meg. Az export ezeket is tartalmazza; kezeld a fájlt bizalmasan.")
+        @if (draft.UpdatedAt is DateTimeOffset updated)
+        {
+            <div class="profile-muted">@T("Last saved:", "Utolsó mentés:") @updated.ToLocalTime().ToString("g")</div>
+        }
+        else
+        {
+            <div class="profile-muted">@T("No profile has been saved yet.", "Még nincs mentett profil.")</div>
+        }
+    </div>
+
+    <section class="panel profile-overview">
+        <h2>@T("Profile overview", "Profil áttekintése")</h2>
+        <div class="profile-counts">
+            @foreach (var kind in Enum.GetValues<ProfileEntryKind>())
+            {
+                <a class="profile-count" href="@($"professional-profile#{SectionId(kind)}")">
+                    <span>@KindLabel(kind)</span>
+                    <strong>@draft.Entries.Count(x => x.Kind == kind)</strong>
+                </a>
+            }
+        </div>
+        <p class="profile-muted">@T("Evidence-confirmed skills:", "Bizonyítékkal megerősített készségek:") @draft.Entries.Count(x => x.Kind == ProfileEntryKind.Skill && x.IsVerified) / @draft.Entries.Count(x => x.Kind == ProfileEntryKind.Skill)</p>
+    </section>
+
+    <fieldset class="profile-editor" disabled="@busy">
+        <section class="panel">
+            <h2>@T("Personal and contact information", "Személyes és kapcsolati adatok")</h2>
+            <div class="profile-fields">
+                <label>@T("Full name (required)", "Teljes név (kötelező)")
+                    <input @bind="draft.Identity.FullName" maxlength="200" autocomplete="name" />
+                </label>
+                <label>@T("Professional headline", "Szakmai megnevezés")
+                    <input @bind="draft.Identity.Headline" maxlength="250" />
+                </label>
+                <label>@T("Email", "E-mail")
+                    <input type="email" @bind="draft.Identity.Email" maxlength="320" autocomplete="email" />
+                </label>
+                <label>@T("Phone", "Telefonszám")
+                    <input type="tel" @bind="draft.Identity.Phone" maxlength="80" autocomplete="tel" />
+                </label>
+                <label>@T("City / region", "Város / régió")
+                    <input @bind="draft.Identity.Location" maxlength="200" />
+                </label>
+                <label>@T("Portfolio URL", "Portfólió URL")
+                    <input type="url" @bind="draft.Identity.PortfolioUrl" maxlength="2048" />
+                </label>
+                <label>LinkedIn URL
+                    <input type="url" @bind="draft.Identity.LinkedInUrl" maxlength="2048" />
+                </label>
+                <label class="profile-wide">@T("Professional summary", "Szakmai összefoglaló")
+                    <textarea @bind="draft.Identity.Summary" rows="4" maxlength="5000"></textarea>
+                </label>
+            </div>
+        </section>
+
+        @foreach (var kind in Enum.GetValues<ProfileEntryKind>())
+        {
+            var items = draft.Entries.Where(x => x.Kind == kind).ToList();
+            <section id="@SectionId(kind)" class="panel profile-section">
+                <div class="profile-section-heading">
+                    <h2>@KindLabel(kind) <span class="profile-muted">(@items.Count)</span></h2>
+                    <button type="button" class="button-secondary" disabled="@(draft.Entries.Count >= 200)" @onclick="() => AddEntry(kind)">
+                        + @T("Add entry", "Új elem")
+                    </button>
+                </div>
+                @if (items.Count == 0)
+                {
+                    <p class="empty-state">@T("No entries yet.", "Még nincs bejegyzés.")</p>
+                }
+                @foreach (var entry in items)
+                {
+                    <article class="profile-entry" @key="entry.Id">
+                        <button class="profile-entry-toggle" type="button" aria-expanded="@expanded.Contains(entry.Id)" @onclick="() => OnEntryToggle(entry.Id)">
+                            <span aria-hidden="true">@(expanded.Contains(entry.Id) ? "▾" : "▸")</span>
+                            <span>@(string.IsNullOrWhiteSpace(entry.Title) ? T("New entry", "Új elem") : entry.Title)</span>
+                            @if (entry.IsVerified)
+                            {
+                                <span class="profile-confirmed">@T("Evidence confirmed", "Bizonyíték megerősítve")</span>
+                            }
+                        </button>
+                        @if (expanded.Contains(entry.Id))
+                        {
+                        <div class="profile-entry-body">
+                            <div class="profile-fields">
+                                <label>@TitleLabel(kind) *
+                                    <input @bind="entry.Title" maxlength="250" />
+                                </label>
+                                @if (kind == ProfileEntryKind.Skill)
+                                {
+                                    <label>@T("Category (required)", "Kategória (kötelező)")
+                                        <input @bind="entry.Category" maxlength="100" placeholder="@(T("e.g. Programming, Databases", "pl. Programozás, Adatbázisok"))" />
+                                    </label>
+                                }
+                                @if (kind is ProfileEntryKind.Skill or ProfileEntryKind.Language)
+                                {
+                                    var levels = kind == ProfileEntryKind.Skill ? SkillLevels : LanguageLevels;
+                                    <label>@T("Proficiency (required)", "Tudásszint (kötelező)")
+                                        <select @bind="entry.Level">
+                                            <option value="">@T("Select a level", "Válassz szintet")</option>
+                                            @foreach (var level in levels)
+                                            {
+                                                <option value="@level">@LevelLabel(level)</option>
+                                            }
+                                        </select>
+                                    </label>
+                                }
+                                else
+                                {
+                                    <label>@OrganizationLabel(kind)
+                                        <input @bind="entry.Organization" maxlength="200" />
+                                    </label>
+                                    <label>@(kind == ProfileEntryKind.Certification ? T("Issue date", "Kibocsátás dátuma") : T("Start date", "Kezdődátum"))
+                                        <input type="date" @bind="entry.StartDate" />
+                                    </label>
+                                    <label>@(kind == ProfileEntryKind.Certification ? T("Expiry date (optional)", "Lejárati dátum (opcionális)") : T("End date (blank if ongoing or unknown)", "Záródátum (üres, ha folyamatban van vagy ismeretlen)"))
+                                        <input type="date" @bind="entry.EndDate" />
+                                    </label>
+                                }
+                                <label class="profile-wide">@T("Description / achievements", "Leírás / eredmények")
+                                    <textarea @bind="entry.Description" rows="3" maxlength="5000"></textarea>
+                                </label>
+                                <label class="profile-wide">@T("Supporting URL (optional)", "Igazoló hivatkozás (opcionális)")
+                                    <input type="url" @bind="entry.Url" maxlength="2048" />
+                                </label>
+                                @if (kind == ProfileEntryKind.Skill)
+                                {
+                                    <label class="profile-wide">@T("Evidence or concrete example", "Bizonyíték vagy konkrét példa")
+                                        <textarea @bind="entry.Evidence" rows="3" maxlength="3000"></textarea>
+                                    </label>
+                                    <label class="profile-wide">@T("Link to a project or experience", "Kapcsolódó projekt vagy munkatapasztalat")
+                                        <select value="@(entry.EvidenceEntryId?.ToString() ?? string.Empty)" @onchange="e => SetEvidence(entry, e.Value?.ToString())">
+                                            <option value="">@T("No linked entry", "Nincs kapcsolódó elem")</option>
+                                            @foreach (var target in EvidenceTargets)
+                                            {
+                                                <option value="@target.Id">@KindLabel(target.Kind): @(string.IsNullOrWhiteSpace(target.Title) ? T("New entry", "Új elem") : target.Title)</option>
+                                            }
+                                        </select>
+                                    </label>
+                                    <label class="profile-checkbox profile-wide">
+                                        <input type="checkbox" @bind="entry.IsVerified" />
+                                        <span>@T("I confirm that this skill is supported by the evidence above (self-confirmed, not independently verified).", "Megerősítem, hogy a készséget a fenti bizonyíték alátámasztja (saját megerősítés, nem független ellenőrzés).")</span>
+                                    </label>
+                                }
+                            </div>
+                            <div class="profile-entry-actions">
+                                <button type="button" class="button-danger" @onclick="() => RemoveEntry(entry)">
+                                    @T("Remove entry", "Elem törlése")
+                                </button>
+                            </div>
+                        </div>
+                        }
+                    </article>
+                }
+            </section>
+        }
+        <section class="panel profile-danger-zone">
+            <h2>@T("Profile data controls", "Profiladatok kezelése")</h2>
+            <p>@T("Deleting the profile permanently removes all its entries and evidence links from the active database. Job postings and applications are not affected.", "A profil törlése végleg eltávolítja az összes hozzá tartozó elemet és bizonyíték hivatkozást az aktív adatbázisból. Az álláshirdetéseket és jelentkezéseket nem érinti.")</p>
+            @if (draft.Version.HasValue)
+            {
+                <label class="profile-checkbox">
+                    <input type="checkbox" @bind="confirmDelete" />
+                    <span>@T("I confirm deletion of the entire saved profile.", "Megerősítem a teljes mentett profil törlését.")</span>
+                </label>
+                <button class="button-danger" type="button" disabled="@(!confirmDelete || busy)" @onclick="DeleteAsync">
+                    @T("Delete profile", "Profil törlése")
+                </button>
+            }
+            <div class="profile-actions profile-bottom-actions">
+                <button class="button-primary" type="button" @onclick="SaveAsync">@T("Save profile", "Profil mentése")</button>
+            </div>
+        </section>
+    </fieldset>
+}
+
+@code {
+    private ProfessionalProfileModel draft = new();
+    private readonly HashSet<Guid> expanded = new();
+    private bool loaded, busy, confirmDelete;
+    private string? error, success;
+    private IJSObjectReference? exportModule;
+    private bool disposed;
+
+    private IEnumerable<ProfileEntryModel> EvidenceTargets => draft.Entries
+        .Where(x => x.Kind is ProfileEntryKind.Project or ProfileEntryKind.Experience);
+
+    private static string SectionId(ProfileEntryKind kind) => $"profile-{kind.ToString().ToLowerInvariant()}";
+
+    protected override Task OnInitializedAsync() => RunAsync(LoadAsync);
+
+    private async Task LoadAsync()
+    {
+        var saved = await Api.GetAsync();
+        draft = saved ?? new ProfessionalProfileModel();
+        expanded.Clear();
+        confirmDelete = false;
+        loaded = true;
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (busy) return;
+        if (loaded && !await JS.InvokeAsync<bool>("confirm", T(
+            "Reload the saved profile? Unsaved edits will be discarded.",
+            "Újratöltöd a mentett profilt? A nem mentett módosítások elvesznek."))) return;
+        await RunAsync(LoadAsync);
+    }
+
+    private void AddEntry(ProfileEntryKind kind)
+    {
+        if (busy || draft.Entries.Count >= 200) return;
+        var entry = new ProfileEntryModel { Kind = kind };
+        draft.Entries.Add(entry);
+        expanded.Add(entry.Id);
+        success = null;
+    }
+
+    private void OnEntryToggle(Guid id)
+    {
+        // Keep expansion state across component renders.
+        if (!expanded.Add(id)) expanded.Remove(id);
+    }
+
+    private void SetEvidence(ProfileEntryModel entry, string? value)
+    {
+        entry.EvidenceEntryId = Guid.TryParse(value, out var id) ? id : null;
+        entry.IsVerified = false;
+    }
+
+    private void RemoveEntry(ProfileEntryModel entry)
+    {
+        if (busy) return;
+        draft.Entries.Remove(entry);
+        expanded.Remove(entry.Id);
+        foreach (var skill in draft.Entries.Where(x => x.EvidenceEntryId == entry.Id))
+        {
+            skill.EvidenceEntryId = null;
+            skill.IsVerified = false;
+        }
+        success = null;
+    }
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        if (string.IsNullOrWhiteSpace(draft.Identity.FullName))
+            throw new ProfileRequestException("ProfileNameRequired");
+        draft = await Api.SaveAsync(draft);
+        confirmDelete = false;
+        success = T("Profile saved.", "A profil mentése sikeres.");
+    });
+
+    private Task DeleteAsync() => RunAsync(async () =>
+    {
+        if (!confirmDelete || draft.Version is not Guid version) return;
+        await Api.DeleteAsync(version);
+        draft = new ProfessionalProfileModel();
+        expanded.Clear();
+        confirmDelete = false;
+        success = T("Profile deleted.", "A profil törlése sikeres.");
+    });
+
+    private Task ExportAsync() => RunAsync(async () =>
+    {
+        var json = await Api.ExportAsync();
+        exportModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/profileExport.js");
+        await exportModule.InvokeVoidAsync("downloadProfile", json);
+        success = T("Export prepared from the saved profile.", "Az export a mentett profilból elkészült.");
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        if (busy || disposed) return;
+        busy = true;
+        error = success = null;
+        try { await action(); }
+        catch (ProfileRequestException ex) { error = ProfileErrorText(ex.Code); }
+        catch (Exception) { error = ProfileErrorText("ProfileUnavailable"); }
+        finally { busy = false; }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        if (exportModule is null) return;
+        try { await exportModule.DisposeAsync(); }
+        catch (JSDisconnectedException) { }
+    }
+}
